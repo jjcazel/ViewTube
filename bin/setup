@@ -22,7 +22,7 @@ Dir.chdir(APP_ROOT) do
   run!('npm', 'run', 'build')
 
   puts '== Preparing the local database and sample video =='
-  run!('bin/rails', 'db:prepare', 'db:seed')
+  run!('bundle', 'exec', 'bin/rails', 'db:prepare', 'db:seed')
 
-  puts 'Run bin/rails server -b 127.0.0.1 to open ViewTube on this computer.'
+  puts 'Run DISABLE_SPRING=1 bundle exec bin/rails server -b 127.0.0.1 to open ViewTube on this computer.'
 end

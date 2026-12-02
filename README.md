@@ -43,8 +43,8 @@ your own computer. Use a fresh clone and local sample data.
 4. Run the smoke tests and then start the server:
 
    ```sh
-   DISABLE_SPRING=1 bin/rails test
-   DISABLE_SPRING=1 bin/rails server -b 127.0.0.1
+   DISABLE_SPRING=1 bundle exec bin/rails test
+   DISABLE_SPRING=1 bundle exec bin/rails server -b 127.0.0.1
    ```
 
    Visit [http://127.0.0.1:3000](http://127.0.0.1:3000) in Chrome. Play
