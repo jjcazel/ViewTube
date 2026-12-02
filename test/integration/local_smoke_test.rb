@@ -1,5 +1,4 @@
 require 'test_helper'
-require 'uri'
 
 class LocalSmokeTest < ActionDispatch::IntegrationTest
   test 'home page serves the React entry point' do
@@ -61,11 +60,17 @@ class LocalSmokeTest < ActionDispatch::IntegrationTest
     assert_response :success
     url = response.parsed_body.fetch('video').fetch(video_id).fetch('videoUrl')
 
-    get URI(url).request_uri
+    get url
     assert_response :redirect
+    disk_url = response.location
     follow_redirect!
     assert_response :success
     assert_equal 'video/webm', response.media_type
-    assert_equal file_fixture('viewtube-sample.webm').binread, response.body.b
+    clip = file_fixture('viewtube-sample.webm').binread
+    assert_equal clip, response.body.b
+
+    get disk_url, headers: { 'Range' => 'bytes=0-15' }
+    assert_response :partial_content
+    assert_equal clip.byteslice(0, 16), response.body.b
   end
 end
