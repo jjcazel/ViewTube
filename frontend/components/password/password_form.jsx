@@ -3,7 +3,6 @@ import {
   login,
   receiveErrors,
   receiveUserEmail,
-  demoLogin,
   clearErrors,
 } from "../../actions/session_actions";
 import { connect } from "react-redux";
@@ -28,7 +27,6 @@ const mdp = (dispatch) => ({
   receiveUserEmail: (email) => dispatch(receiveUserEmail(email)),
   action: (user) => dispatch(login(user)),
   receiveErrors: (errors) => dispatch(receiveErrors(errors)),
-  demoLogin: () => dispatch(demoLogin()),
   clearErrors: () => dispatch(clearErrors()),
 });
 
@@ -38,7 +36,6 @@ class PasswordForm extends React.Component {
     this.state = { email: this.props.location.state, password: "", errors: "" };
     this.update = this.update.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
-    this.handleClick = this.handleClick.bind(this);
     this.handleEnterPress = this.handleEnterPress.bind(this);
     this.renderErrors = this.renderErrors.bind(this);
   }
@@ -48,11 +45,6 @@ class PasswordForm extends React.Component {
     if (!this.state.email) {
       this.props.history.push("/signin");
     }
-  }
-
-  handleClick(e) {
-    e.preventDefault();
-    this.props.demoLogin().then(() => this.props.history.push("/"));
   }
 
   update(e) {
@@ -120,9 +112,6 @@ class PasswordForm extends React.Component {
 
           <span className="span-buttons">
             <div className="plain-text">Forgot Password?</div>
-            <button className="create-link-2" onClick={this.handleClick}>
-              Try the demo login!
-            </button>
             <input className="next" type="submit" value="Next" />
           </span>
         </form>

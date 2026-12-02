@@ -31,13 +31,12 @@
     "test": "test"
   },
   "engines": {
-    "node": "14.x",
-    "npm": "6.9.0"
+    "node": "22.x",
+    "npm": ">=10"
   },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "webpack --watch --mode=development",
-    "postinstall": "webpack",
     "build": "webpack --mode=production"
   },
   "repository": {

@@ -2,7 +2,6 @@ import React from "react";
 import {
   acct_validation,
   receiveErrors,
-  demoLogin,
   clearErrors,
 } from "../../actions/session_actions";
 import { connect } from "react-redux";
@@ -26,7 +25,6 @@ const msp = (state) => {
 const mdp = (dispatch) => ({
   action: (id) => dispatch(acct_validation(id)),
   receiveErrors: (errors) => dispatch(receiveErrors(errors)),
-  demoLogin: () => dispatch(demoLogin()),
   clearErrors: () => dispatch(clearErrors()),
 });
 
@@ -36,18 +34,12 @@ class EmailForm extends React.Component {
     this.state = { identifier: "", errors: "" };
     this.update = this.update.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
-    this.handleClick = this.handleClick.bind(this);
     this.handleEnterPress = this.handleEnterPress.bind(this);
     this.renderErrors = this.renderErrors.bind(this);
   }
 
   update(e) {
     this.setState({ identifier: e.target.value });
-  }
-
-  handleClick(e) {
-    e.preventDefault();
-    this.props.demoLogin().then(() => this.props.history.push("/"));
   }
 
   componentDidMount() {
@@ -121,9 +113,6 @@ class EmailForm extends React.Component {
             <span className="plain-text">
               Forgot email? Maybe just create another one...{" "}
             </span>
-            <button className="create-link-2" onClick={this.handleClick}>
-              Or try the demo login!
-            </button>
 
             <span className="span-buttons">
               <Link className="create-link" to="/signup">
