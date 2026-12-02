@@ -48,7 +48,7 @@ class LocalSmokeTest < ActionDispatch::IntegrationTest
     post api_videos_path, params: {
       title: 'Smoke test local upload',
       description: 'A playable fixture',
-      video: file_fixture_upload('viewtube-sample.webm', 'video/webm')
+      video: fixture_file_upload('viewtube-sample.webm', 'video/webm', :binary)
     }
     assert_response :success
     video_id = response.parsed_body.fetch('video').keys.fetch(0)
