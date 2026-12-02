@@ -54,11 +54,3 @@ export const signup = (formUser) => (dispatch) => {
 export const logout = () => (dispatch) => {
   return APIUtil.logout().then(() => dispatch(logoutCurrentUser()));
 };
-
-export const demoLogin = () => (dispatch) => {
-  const user = {
-    email: "Demo@gmail.com",
-    password: "password1",
-  };
-  return dispatch(login(user));
-};

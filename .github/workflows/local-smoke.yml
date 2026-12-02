@@ -1,0 +1,46 @@
+name: Local setup smoke test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: viewtube
+          POSTGRES_PASSWORD: viewtube
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U viewtube"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DISABLE_SPRING: '1'
+      VIEWTUBE_DEVELOPMENT_DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_development
+      VIEWTUBE_TEST_DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_test
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
+        with:
+          bundler-cache: true
+      - run: bin/setup
+      - run: |
+          bin/rails db:seed
+          bin/rails runner 'abort "Expected one playable sample" unless Video.count == 1 && Video.first.video.attached? && Video.first.video.blob.service.exist?(Video.first.video.key)'
+      - run: bin/rails test

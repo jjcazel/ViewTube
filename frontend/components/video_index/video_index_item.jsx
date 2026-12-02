@@ -22,7 +22,7 @@ const VideoIndexItem = (props) => {
   return (
     <div onClick={handleClick} className="index-item">
       <video width="315" height="175" className="thumbnail-2">
-        <source src={video.videoUrl} type="video/mp4" />
+        <source src={video.videoUrl} />
         Your browser does not support the video tag.
       </video>
       <div className="thumb-container">

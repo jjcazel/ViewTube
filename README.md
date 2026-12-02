@@ -4,6 +4,58 @@
 ## Introduction
 Welcome to **ViewTube**! This project is a tribute to YouTube, capturing its essence while integrating my enhancements. It stands as the capstone project of my coding boot camp, marking both the culmination of my initial journey into software development and the beginning of a deep-seated passion for building software. Built from the ground up, it demonstrates my evolution as a developer, featuring user authentication, video playback, commenting, and more, utilizing Ruby on Rails, React-Redux, and PostgreSQL.
 
+## Run locally
+
+Use Ruby **3.1.2**, Bundler **2.3.13**, Node **22**, and a running PostgreSQL
+server. This setup uses a legacy Ruby and Rails stack and binds the app to
+your own computer. Use a fresh clone and local sample data.
+
+1. Install the pinned runtimes with your version managers. For example, with
+   rbenv and nvm configured in your shell:
+
+   ```sh
+   rbenv install -s 3.1.2
+   gem install bundler -v 2.3.13
+   nvm install
+   nvm use
+   ruby -v
+   node -v
+   ```
+
+2. Start PostgreSQL and make sure your local PostgreSQL role can create
+   databases. Use `pg_isready` to check that the server is running. With a
+   local PostgreSQL install, the default configuration uses your operating
+   system username and creates `viewtube_development` and `viewtube_test`.
+   For a TCP server, set `VIEWTUBE_DEVELOPMENT_DATABASE_URL` and
+   `VIEWTUBE_TEST_DATABASE_URL` separately and point them at two distinct
+   local databases. Always use a dedicated database for tests.
+
+3. Install dependencies, build JavaScript, and load the sample clip:
+
+   ```sh
+   bin/setup
+   ```
+
+   The sample is a two-second synthetic WebM clip stored on disk via
+   Active Storage. Setup can be run again and preserves existing records.
+   No AWS account or Rails master key is required for local use.
+
+4. Run the smoke tests and then start the server:
+
+   ```sh
+   DISABLE_SPRING=1 bin/rails test
+   DISABLE_SPRING=1 bin/rails server -b 127.0.0.1
+   ```
+
+   Visit [http://127.0.0.1:3000](http://127.0.0.1:3000) in Chrome. Play
+   **ViewTube sample clip** and search for `sample`. Create a throwaway
+   local account to test signing out, signing back in, uploading, commenting,
+   and liking. You can reuse `test/fixtures/files/viewtube-sample.webm`
+   for the upload with a new title.
+
+   To rebuild the JavaScript after editing the frontend, run
+   `npm run build`. Use `npm start` in a separate terminal to watch for changes.
+
 ## Live Demo
 <!--Check out ViewTube live [here](https://viewtube1.herokuapp.com).--> Dive deeper into the architecture and features through our detailed wiki pages:
 - [ViewTube Schema](https://github.com/jjcazel/ViewTube/wiki/ViewTube-Schema)
