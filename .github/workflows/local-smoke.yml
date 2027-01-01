@@ -36,7 +36,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
         with:
           bundler-cache: true
       - run: bin/setup
