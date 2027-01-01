@@ -1,30 +1,18 @@
 class Api::SessionsController < ApplicationController
-  
-
-  #login
   def create
-    @user = User.find_by_credentials(
-      params[:user][:email],
-      params[:user][:password]
-      )
+    credentials = params.expect(user: [:email, :password])
+    @user = User.find_by_credentials(credentials[:email], credentials[:password])
+
     if @user
       login!(@user)
       render :show
     else
-      render json: ['Password is invalid. You changed your password today!'], status: 404
+      render json: ['Email or password is incorrect.'], status: :unauthorized
     end
   end
 
-  #logout
   def destroy
-    if current_user  
-      logout!
-      render json: {}
-    else 
-      # render json: [message: 'no user logged in!'], status: 404
-      render json: 'no user logged in!' , status: 404
-    end
+    logout!
+    render json: {}
   end
-
-  
 end

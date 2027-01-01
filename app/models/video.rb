@@ -12,7 +12,8 @@
 
 class Video < ApplicationRecord
     validates :title, :description, :creator_id, presence: true
-    validates :title, uniqueness: true
+    validates :title, uniqueness: true, length: { maximum: 150 }
+    validates :description, length: { maximum: 10_000 }
     
     has_one_attached :video
 
@@ -27,11 +28,13 @@ class Video < ApplicationRecord
 
     has_many :comments,
         foreign_key: :video_id,
-        class_name: :Comment
+        class_name: :Comment,
+        dependent: :destroy
 
     has_many :views,
         foreign_key: :video_id,
-        class_name: :View
+        class_name: :View,
+        dependent: :destroy
 
     def created_at
         attributes['created_at'].strftime("%b %e, %Y")
