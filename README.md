@@ -6,16 +6,16 @@ Welcome to **ViewTube**! This project is a tribute to YouTube, capturing its ess
 
 ## Run locally
 
-Use Ruby **3.1.2**, Bundler **2.3.13**, Node **22**, and a running PostgreSQL
-server. This setup uses a legacy Ruby and Rails stack and binds the app to
-your own computer. Use a fresh clone and local sample data.
+Use Ruby **3.4.13**, Bundler **2.6.9**, Node **22**, and a running PostgreSQL
+server. The restored app uses Rails 8.1 and binds to your own computer.
+Use a fresh clone and synthetic local sample data.
 
 1. Install the pinned runtimes with your version managers. For example, with
    rbenv and nvm configured in your shell:
 
    ```sh
-   rbenv install -s 3.1.2
-   gem install bundler -v 2.3.13
+   rbenv install -s 3.4.13
+   gem install bundler -v 2.6.9
    nvm install
    nvm use
    ruby -v
