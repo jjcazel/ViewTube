@@ -350,3 +350,16 @@ html:has(.upload-dialog[open]) { overflow: hidden; }
   .featured-card .thumb-title-2 { font-size: 18px; }
   .upload-dialog .upload-form-details { padding: 16px; }
 }
+
+/* The password step keeps the selected account editable and obvious. */
+.email-change-row { flex-wrap: wrap; gap: 6px 10px; margin-bottom: 20px; }
+.email-change-row .other-text-email-2 { max-width: 100%; box-sizing: border-box; margin: 0; }
+.change-email-link {
+  color: var(--vt-accent);
+  text-decoration: none;
+  font: 500 14px/1.4 Roboto, Arial, sans-serif;
+  padding: 6px 10px;
+  border: 1px solid var(--vt-border);
+  border-radius: 20px;
+}
+.change-email-link:hover { background: var(--vt-hover); }

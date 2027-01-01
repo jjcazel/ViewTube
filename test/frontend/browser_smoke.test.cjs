@@ -221,15 +221,34 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.getByPlaceholder("Email").fill("");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByText("Enter a valid email address.").waitFor();
-  await page.getByPlaceholder("Email").fill(user.email);
+  // Correct a mistyped email after reaching the password step. The Change
+  // email control is keyboard accessible and restores the original draft,
+  // while password and session errors never carry into the next attempt.
+  const wrongEmail = "wrong@example.test";
+  await page.getByPlaceholder("Email").fill(wrongEmail);
   await page.getByRole("button", { name: "Next" }).click();
   await page.waitForURL("**/#/login");
-  await page.getByText(user.email, { exact: true }).waitFor();
+  await page.getByText(wrongEmail, { exact: true }).waitFor();
 
   await page.getByPlaceholder("Password").fill("wrong-password");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByText("Incorrect password").waitFor();
   assert(page.url().endsWith("#/login"));
+  await page.getByRole("link", { name: "Change email", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/#/signin");
+  const emailField = page.getByPlaceholder("Email");
+  await emailField.waitFor();
+  assert.equal(await emailField.inputValue(), wrongEmail);
+  assert.equal(await emailField.evaluate(node => document.activeElement === node), true);
+  assert.equal(await page.getByText("Incorrect password").count(), 0);
+  assert(!JSON.stringify(await page.evaluate(() => history.state)).includes("wrong-password"));
+  await emailField.fill(user.email);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.waitForURL("**/#/login");
+  await page.getByText(user.email, { exact: true }).waitFor();
+  assert.equal(await page.getByPlaceholder("Password").inputValue(), "");
+  assert.equal(await page.getByText("Incorrect password").count(), 0);
   await page.getByPlaceholder("Password").fill("test-password");
   await page.getByRole("button", { name: "Next" }).click();
   await page.waitForURL("**/#/");

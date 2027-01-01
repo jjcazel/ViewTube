@@ -31,7 +31,9 @@ const mdp = (dispatch) => ({
 class EmailForm extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { identifier: "", errors: "" };
+    const previousEmail = props.location.state?.email;
+    this.state = { identifier: typeof previousEmail === "string" ? previousEmail : "", errors: "" };
+    this.emailInput = React.createRef();
     this.update = this.update.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
     this.handleEnterPress = this.handleEnterPress.bind(this);
@@ -44,6 +46,7 @@ class EmailForm extends React.Component {
 
   componentDidMount() {
     this.props.clearErrors();
+    if (this.props.location.state?.focusEmail) this.emailInput.current?.focus();
   }
 
   componentWillUnmount() {
@@ -97,6 +100,7 @@ class EmailForm extends React.Component {
           <div className="bottom-form">
             <label className="input-label">
               <input
+                ref={this.emailInput}
                 className="input-field-email"
                 onKeyDown={this.handleEnterPress}
                 type="email"

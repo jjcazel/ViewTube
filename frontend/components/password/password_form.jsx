@@ -34,7 +34,8 @@ const mdp = (dispatch) => ({
 class PasswordForm extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { email: this.props.location.state, password: "", errors: "" };
+    const email = typeof props.location.state === "string" ? props.location.state : "";
+    this.state = { email, password: "", errors: "" };
     this.update = this.update.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
     this.handleEnterPress = this.handleEnterPress.bind(this);
@@ -46,6 +47,10 @@ class PasswordForm extends React.Component {
     if (!this.state.email) {
       this.props.history.push("/signin");
     }
+  }
+
+  componentWillUnmount() {
+    this.props.clearErrors();
   }
 
   update(e) {
@@ -92,8 +97,10 @@ class PasswordForm extends React.Component {
           <h2 className="other-text-email">Welcome</h2>
           <br />
 
-          <div className="other-text-email-2-container">
+          <div className="other-text-email-2-container email-change-row">
             <div className="other-text-email-2">{this.state.email}</div>
+            <Link className="change-email-link" to="/signin" replace
+              state={{ email: this.state.email, focusEmail: true }}>Change email</Link>
           </div>
 
           <label className="input-label">
@@ -112,7 +119,7 @@ class PasswordForm extends React.Component {
           {this.renderErrors()}
 
           <span className="span-buttons">
-            <Link className="create-link" to="/signin">Use another email</Link>
+            <Link className="create-link" to="/signin" replace state={{ email: this.state.email, focusEmail: true }}>← Back</Link>
             <input className="next" type="submit" value="Next" />
           </span>
         </form>
