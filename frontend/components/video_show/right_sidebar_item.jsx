@@ -1,14 +1,10 @@
 import React from "react";
 import LastSeen from "../video_index/react_time_ago";
-import { withRouter } from "../../util/route_util";
+import { Link } from "react-router";
 
 const RightSidebarItem = (props) => {
   const video = props.video;
   const user = props.user;
-
-  const handleClick = () => {
-    props.history.push(`/videos/${video.id}`);
-  };
 
   let username;
   if (user) {
@@ -20,8 +16,8 @@ const RightSidebarItem = (props) => {
   }
 
   return (
-    <div onClick={handleClick} className="rightsidebar-item">
-      <video className="thumbnail">
+    <Link to={`/videos/${video.id}`} className="rightsidebar-item">
+      <video className="thumbnail" preload="metadata">
         <source src={video.videoUrl} />
         Your browser does not support the video tag.
       </video>
@@ -32,8 +28,8 @@ const RightSidebarItem = (props) => {
         <div className="username">{username}</div>
         <div className="views-right">{video.views} views</div>
       </section>
-    </div>
+    </Link>
   );
 };
 
-export default withRouter(RightSidebarItem);
+export default RightSidebarItem;

@@ -46,6 +46,7 @@ const SideBar = (props) => {
           href="https://github.com/jjcazel"
           className="side-bar-links-wrap"
           target="_blank"
+          rel="noopener noreferrer"
         >
           <div className="side-bar-link-box">
             <div className="side-bar-icon">
@@ -61,6 +62,7 @@ const SideBar = (props) => {
           href="https://www.linkedin.com/in/jared-cazel-ab84a695/"
           className="side-bar-links-wrap"
           target="_blank"
+          rel="noopener noreferrer"
         >
           <div className="side-bar-link-box">
             <div className="side-bar-icon">
@@ -76,6 +78,7 @@ const SideBar = (props) => {
           href="https://jaredcazel.com/"
           className="side-bar-links-wrap"
           target="_blank"
+          rel="noopener noreferrer"
         >
           <div className="side-bar-link-box">
             <div className="side-bar-icon">
@@ -87,7 +90,7 @@ const SideBar = (props) => {
           </div>
         </a>
 
-        <Link className="side-bar-links-wrap" to="/upload">
+        {!window.viewtubeReadOnlyDemo && <Link className="side-bar-links-wrap" to={currentUser ? "/upload" : "/signin"}>
           <div className="side-bar-link-box">
             <div className="side-bar-icon">
               <i className="fas fa-video"></i>
@@ -96,7 +99,7 @@ const SideBar = (props) => {
               <span>Upload</span>
             </div>
           </div>
-        </Link>
+        </Link>}
       </div>
 
       {/* {loginSection} */}

@@ -10,15 +10,15 @@ class CommentIndex extends React.Component {
   }
 
   componentDidMount() {
-    this.props.fetchUsers();
+    this.props.fetchUsers().catch(() => {});
   }
 
   render() {
     let currentUser = this.props.currentUser;
-    let comments = this.props.comments.map((comment, i) => {
+    let comments = this.props.comments.map((comment) => {
       return (
         <CommentIndexItem
-          key={i}
+          key={comment.id}
           comment={comment}
           currentUser={currentUser}
           deleteComment={this.props.deleteComment}

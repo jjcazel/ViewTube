@@ -8,32 +8,41 @@ class VideoShow extends React.Component {
   constructor(props) {
     super(props);
 
+    this.state = { status: "loading", reactionPending: false, reactionError: "" };
+    this.requestId = 0;
     this.ensureLoggedIn = this.ensureLoggedIn.bind(this);
     this.like = this.like.bind(this);
     this.dislike = this.dislike.bind(this);
   }
 
   componentDidMount() {
-    this.props.fetchVideo(this.props.match.params.videoId);
-    if (this.props.video && this.props.currentUser) {
-      this.props.addView(this.props.match.params.videoId);
-      window.scrollTo(0, 0);
-    }
+    this.loadVideo();
   }
 
   componentDidUpdate(prevProps) {
+    if (prevProps.videoId !== this.props.videoId) this.loadVideo();
+  }
+
+  componentWillUnmount() {
+    this.requestId++;
+  }
+
+  loadVideo() {
+    const requestId = ++this.requestId;
+    const videoId = this.props.videoId;
+    this.setState({ status: "loading", reactionPending: false, reactionError: "" });
     window.scrollTo(0, 0);
-    if (
-      parseInt(prevProps.match.params.videoId) !==
-      parseInt(this.props.match.params.videoId)
-    ) {
-      console.log("video updating");
-      this.props.fetchVideo(this.props.match.params.videoId);
-      if (this.props.currentUser) this.props.addView(this.props.match.params.videoId);
-    }
+    this.props.fetchVideo(videoId).then(async () => {
+      if (requestId !== this.requestId) return;
+      if (this.props.currentUser && !window.viewtubeReadOnlyDemo) await this.props.addView(videoId).catch(() => {});
+      if (requestId === this.requestId) this.setState({ status: "ready" });
+    }).catch(() => {
+      if (requestId === this.requestId) this.setState({ status: "error" });
+    });
   }
 
   ensureLoggedIn() {
+    if (window.viewtubeReadOnlyDemo) return false;
     if (!this.props.currentUser) {
       this.props.history.push("/signin");
       return false;
@@ -41,23 +50,21 @@ class VideoShow extends React.Component {
     return true;
   }
 
-  like() {
-    if (!this.ensureLoggedIn()) return;
-    const data = {
-      videoId: this.props.videoId,
-      isDislike: false,
-    };
-    this.props.addLikeOrDislike(data);
+  reactToVideo(isDislike) {
+    if (this.state.reactionPending || !this.ensureLoggedIn()) return;
+    const requestId = this.requestId;
+    this.setState({ reactionPending: true, reactionError: "" });
+    this.props.addLikeOrDislike({ videoId: this.props.videoId, isDislike })
+      .catch(() => {
+        if (requestId === this.requestId) this.setState({ reactionError: "Could not save your reaction. Please try again." });
+      })
+      .finally(() => {
+        if (requestId === this.requestId) this.setState({ reactionPending: false });
+      });
   }
 
-  dislike() {
-    if (!this.ensureLoggedIn()) return;
-    const data = {
-      videoId: this.props.videoId,
-      isDislike: true,
-    };
-    this.props.addLikeOrDislike(data);
-  }
+  like() { this.reactToVideo(false); }
+  dislike() { this.reactToVideo(true); }
 
   renderVideo(video) {
     return (
@@ -82,8 +89,16 @@ class VideoShow extends React.Component {
     let thumbsUp;
     let thumbsDown;
 
-    if (!video) {
-      return null;
+    if (this.state.status !== "ready" || !video) {
+      return (
+        <>
+          <GreetingContainer />
+          <main className="route-status">
+            {this.state.status === "loading" ? <p role="status">Loading video…</p> : <p role="alert">This video could not be loaded.</p>}
+            <a href="#/">Back to ViewTube</a>
+          </main>
+        </>
+      );
     }
 
     if (video.currentUserDislikes === "true") {
@@ -115,25 +130,18 @@ class VideoShow extends React.Component {
                     <p className="date">{video.created_at}</p>
                   </span>
                   <span className="like-shares-span">
-                    <div className="single-like-cont">
-                      <img
-                        className="thumbs-gray"
-                        src={thumbsUp}
-                        onClick={this.like}
-                      ></img>
-                      <div className="like-text">{video.likes}</div>
-                    </div>
-                    <div className="single-like-cont">
-                      <img
-                        className="thumbs-gray"
-                        src={thumbsDown}
-                        onClick={this.dislike}
-                      ></img>
-                      <div className="like-text">{video.dislikes}</div>
-                    </div>
+                    <button type="button" className="single-like-cont" onClick={this.like} aria-label="Like" aria-pressed={video.currentUserDislikes === "false"} disabled={this.state.reactionPending || window.viewtubeReadOnlyDemo}>
+                      <img className="thumbs-gray" src={thumbsUp} alt="" />
+                      <span className="like-text">{video.likes}</span>
+                    </button>
+                    <button type="button" className="single-like-cont" onClick={this.dislike} aria-label="Dislike" aria-pressed={video.currentUserDislikes === "true"} disabled={this.state.reactionPending || window.viewtubeReadOnlyDemo}>
+                      <img className="thumbs-gray" src={thumbsDown} alt="" />
+                      <span className="like-text">{video.dislikes}</span>
+                    </button>
                   </span>
                 </div>
               </div>
+              {this.state.reactionError && <p className="form-error" role="alert">{this.state.reactionError}</p>}
               <section className="content">
                 <div className="creator-box">
                   <div className="comment-input-icon">
@@ -148,15 +156,9 @@ class VideoShow extends React.Component {
               </section>
 
               {/* Comments section  */}
-              <CommentFormContainer
-                videoId={this.props.video.id}
-                // currentUser={currentUser}
-              />
+              <CommentFormContainer key={`form-${video.id}`} videoId={video.id} />
 
-              <CommentIndexContainer
-                videoId={this.props.video.id}
-                // currentUser={currentUser}
-              />
+              <CommentIndexContainer key={`index-${video.id}`} videoId={video.id} />
             </div>
 
             <div className="rightsidebar">

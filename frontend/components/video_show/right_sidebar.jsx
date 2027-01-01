@@ -1,36 +1,27 @@
 import React from "react";
-// import { Link } from 'react-router-dom';
 import RightSidebarItem from "./right_sidebar_item";
 
 class RightSidebar extends React.Component {
-  constructor(props) {
-    super(props);
-  }
+  state = { ids: [] };
 
   componentDidMount() {
-    this.props.fetchVideos().then(() => {
-      this.props.fetchUsers();
-    });
+    this.active = true;
+    this.props.fetchVideos().then(({ videos }) => {
+      if (this.active) this.setState({ ids: Object.keys(videos) });
+    }).catch(() => {});
+    this.props.fetchUsers().catch(() => {});
+  }
+
+  componentWillUnmount() {
+    this.active = false;
   }
 
   render() {
-    const videos = this.props.videos.map((video) => {
-      const user = this.props.users[video.creatorId];
-      return (
-        <div key={video.videoUrl}>
-          <RightSidebarItem video={video} user={user} />
-        </div>
-      );
-    });
+    const videos = this.state.ids.map(id => this.props.videos.find(video => String(video.id) === id)).filter(Boolean);
     return (
-      <div>
-        <ul>
-          <div className="rightsidebar-top-vid">
-            <li>{videos[0]}</li>
-          </div>
-          <li>{videos.slice(1)}</li>
-        </ul>
-      </div>
+      <ul>
+        {videos.map(video => <li key={video.id}><RightSidebarItem video={video} user={this.props.users[video.creatorId]} /></li>)}
+      </ul>
     );
   }
 }
