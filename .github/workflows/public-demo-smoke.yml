@@ -17,9 +17,10 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: viewtube
-          POSTGRES_PASSWORD: viewtube
+          # Disposable loopback-only service, scoped to this CI run and attempt.
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
         ports:
-          - 5432:5432
+          - 127.0.0.1:5432:5432
         options: >-
           --health-cmd "pg_isready -U viewtube"
           --health-interval 5s
@@ -36,8 +37,8 @@ jobs:
           bundler-cache: true
       - name: Local one-command startup
         env:
-          VIEWTUBE_DEVELOPMENT_DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_development
-          VIEWTUBE_TEST_DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_test
+          VIEWTUBE_DEVELOPMENT_DATABASE_URL: postgresql://viewtube:${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}@127.0.0.1:5432/viewtube_development
+          VIEWTUBE_TEST_DATABASE_URL: postgresql://viewtube:${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}@127.0.0.1:5432/viewtube_test
           PORT: 3000
         run: |
           bin/setup
@@ -50,7 +51,7 @@ jobs:
         env:
           VIEWTUBE_READ_ONLY_DEMO: "1"
           VIEWTUBE_ASSUME_SSL: "1"
-          DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_demo_ci
+          DATABASE_URL: postgresql://viewtube:${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}@127.0.0.1:5432/viewtube_demo_ci
           PORT: 10000
           RAILS_MAX_THREADS: 2
         run: |
