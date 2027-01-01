@@ -114,6 +114,8 @@ Crafted a highly interactive UI, closely mirroring Google's sign-in and account 
 ### Video Search
 Built a dynamic search functionality, allowing users to discover videos by titles or descriptions, enhancing content discoverability.
 
+The following is the original in-memory search implementation from the bootcamp project. The maintained implementation uses parameterized database queries.
+
 ```ruby
 def search_scores(search_params)
   search_words = search_params.downcase.split(' ')
