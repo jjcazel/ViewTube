@@ -1,7 +1,7 @@
 import { connect } from "react-redux";
 import RightSidebar from "./right_sidebar";
 import { fetchVideos } from "../../actions/video_actions";
-import { withRouter } from "react-router";
+import { withRouter } from "../../util/route_util";
 import { fetchUsers } from "../../actions/users_actions";
 
 const msp = (state, ownProps) => {

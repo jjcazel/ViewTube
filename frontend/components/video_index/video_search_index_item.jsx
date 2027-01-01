@@ -1,5 +1,5 @@
 import React from "react";
-import { withRouter } from "react-router";
+import { withRouter } from "../../util/route_util";
 import LastSeen from "./react_time_ago";
 
 const VideoSearchIndexItem = (props) => {

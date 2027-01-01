@@ -1,6 +1,6 @@
 import React from "react";
 import LastSeen from "../video_index/react_time_ago";
-import { withRouter } from "react-router";
+import { withRouter } from "../../util/route_util";
 
 const RightSidebarItem = (props) => {
   const video = props.video;

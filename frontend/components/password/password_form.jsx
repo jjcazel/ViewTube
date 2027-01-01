@@ -53,11 +53,9 @@ class PasswordForm extends React.Component {
 
   handleSubmit(e) {
     e.preventDefault();
-    this.props.action(this.state).then(({ password }) => {
-      this.props.history.push({
-        pathname: "/",
-        state: this.state,
-      });
+    this.props.action(this.state).then((success) => {
+      // Do not copy passwords into browser history state.
+      if (success) this.props.history.push("/");
     });
   }
 

@@ -36,3 +36,5 @@ credentials.yml.enc
 /yarn-error.log
 yarn-debug.log*
 .yarn-integrity
+
+bundle.js.LICENSE.txt
