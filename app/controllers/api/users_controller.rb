@@ -17,20 +17,16 @@ class Api::UsersController < ApplicationController
     end
   end
 
+  # Keep the original two-step sign-in, but don't reveal whether an account exists.
   def identifier_valid?
-    @user = User.find_by(email: params[:identifier][:identifier])
-    
-    if @user 
-      render json: {identifier: true}
-    else
-      render json: {identifier: false}
-    end
+    identifier = params[:identifier]
+    email = identifier[:identifier] if identifier.is_a?(ActionController::Parameters)
+    render json: { identifier: email.is_a?(String) && email.bytesize <= 254 && User::VALID_EMAIL_REGEX.match?(email) }
   end
 
-
-private
+  private
 
   def user_params
-    params.require(:user).permit(:first_name, :last_name, :password, :email, :image_url)
+    params.expect(user: [:first_name, :last_name, :password, :email, :image_url])
   end
 end

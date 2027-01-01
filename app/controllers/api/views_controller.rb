@@ -1,32 +1,16 @@
 class Api::ViewsController < ApplicationController
-
   def create
-    # if logged_in?
-      @view = View.find_by(
-        video_id: params[:video_id],
-        user_id: current_user.id)
+    @video = Video.find(params[:video_id])
+    return render json: ['Video not found.'], status: :not_found unless @video.video.attached?
 
-      if @view
-        @view.updated_at = Time.now()
-      else
-        @view = View.new(
-          video_id: params[:video_id],
-          user_id: current_user.id)
+    # Anonymous viewers may watch without creating a database record.
+    if logged_in?
+      @video.with_lock do
+        view = @video.views.find_or_initialize_by(user: current_user)
+        view.new_record? ? view.save! : view.touch
       end
-
-      @view.save
-    # end
-
-    # always update the video views
-    @video = Video.find_by(id: params[:video_id])
-    @video.views.count
-
-    if @video.save
-      render 'api/videos/show'
-    else
-      render json: @video.errors.full_messages, status: 422
     end
 
+    render 'api/videos/show'
   end
-
 end

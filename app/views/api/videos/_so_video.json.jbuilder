@@ -9,6 +9,7 @@ json.set! video.id do
   json.videoUrl url_for(video.video)
 
   json.commentsCount video.comments.length
+  json.currentUserDislikes "nothing"
 
   json.comment_ids video.comment_ids
 

@@ -20,7 +20,10 @@ class User < ApplicationRecord
 
   validates :first_name, :last_name, :email, :password_digest, :session_token, presence: true
   validates :email, :password_digest, uniqueness: true
-  validates :password, length: { minimum: 6, allow_nil: true}
+  validates :first_name, :last_name, length: { maximum: 100 }, on: :create
+  validates :email, length: { maximum: 254 }, on: :create
+  validates :password, length: { minimum: 6, allow_nil: true }
+  validate :password_has_safe_byte_length
   validates :email, format: { with: VALID_EMAIL_REGEX, message: 'not a valid email' }
 
   attr_reader :password
@@ -45,7 +48,10 @@ class User < ApplicationRecord
 
 
   def self.find_by_credentials(identifier, password) # refactor to check the email and/or phone as well
-    user = User.find_by(email: identifier) #|| User.find_by(phone: identifier)
+    return unless identifier.is_a?(String) && identifier.bytesize <= 254 &&
+                  password.is_a?(String) && password.bytesize <= 72 && !password.include?("\0")
+
+    user = User.find_by(email: identifier)
     user && user.is_password?(password) ? user : nil
   end
 
@@ -55,7 +61,15 @@ class User < ApplicationRecord
 
   def password=(password)
     @password = password
-    self.password_digest = BCrypt::Password.create(password)
+    self.password_digest = if password.is_a?(String) && password.bytesize <= 72 && !password.include?("\0")
+      BCrypt::Password.create(password)
+    end
+  end
+
+  def password_has_safe_byte_length
+    if !password.nil? && (!password.is_a?(String) || password.bytesize > 72 || password.include?("\0"))
+      errors.add(:password, 'must be no more than 72 bytes')
+    end
   end
 
   def ensure_session_token

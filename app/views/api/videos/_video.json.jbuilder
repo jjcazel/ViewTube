@@ -10,13 +10,8 @@ json.set! video.id do
 
     json.commentsCount video.comments.length
     
-    if video.likes.where("is_dislike = FALSE").pluck("creator_id").include?(current_user.id)
-        json.currentUserDislikes "false"
-    elsif video.likes.where("is_dislike = TRUE").pluck("creator_id").include?(current_user.id)
-        json.currentUserDislikes "true"
-    else
-        json.currentUserDislikes "nothing"
-    end
-    
+    reaction = video.likes.find_by(creator_id: current_user.id)
+    json.currentUserDislikes(reaction ? reaction.is_dislike.to_s : "nothing")
+
     json.comment_ids video.comment_ids
 end

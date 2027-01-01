@@ -1,37 +1,23 @@
 class Api::CommentsController < ApplicationController
-    
   def create
-    @comment = Comment.new(
-      body: params[:body],
-    )
-    render 'no current user logged in' if !current_user
-    @comment.user_id = current_user.id
-    @comment.video_id = params[:video_id]
+    return unless authorized_user?
 
+    video = Video.find(params[:video_id])
+    @comment = video.comments.build(body: params[:body], user: current_user)
     if @comment.save
-      render :show
+      render :show, status: :created
     else
       render json: @comment.errors.full_messages, status: 422
     end
   end
 
   def destroy
+    return unless authorized_user?
+
     @comment = Comment.find(params[:id])
+    return unless authorized_user?(@comment.user_id)
 
-    if @comment.user_id == current_user.id
-      @comment.destroy
-      render :show
-    else
-      render json: ["Access Denied"], status: 401
-    end
+    @comment.destroy!
+    render :show
   end
-
-
-  private
-
-  def comment_params
-      params.require(:comment).permit(:user_id, :video_id, :body)
-  end
-
-  
 end

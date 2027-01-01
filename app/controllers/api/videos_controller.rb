@@ -1,62 +1,70 @@
 class Api::VideosController < ApplicationController
+  MAX_VIDEO_BYTES = 100.megabytes
+  VIDEO_TYPES = %w[video/mp4 video/webm video/quicktime].freeze
 
   def index
-    @videos = Video.all.with_attached_video.includes!(:creator)
-    
-    if params[:search]
-      scores = search_scores(params[:search])
-      @videos = @videos.select { |video| scores[video.id] > 0 }
+    @videos = Video.joins(:video_attachment).with_attached_video.includes(:creator)
+    @videos = @videos.where(creator_id: params[:user_id]) if params[:user_id].present?
+
+    if params[:search].present?
+      return render json: ['Invalid search query.'], status: :bad_request unless params[:search].is_a?(String)
+
+      words = params[:search].first(200).split.first(10)
+      terms = words.map do |word|
+        term = "%#{ActiveRecord::Base.sanitize_sql_like(word)}%"
+        Video.where("videos.title ILIKE :term OR videos.description ILIKE :term", term: term)
+      end
+      @videos = @videos.merge(terms.reduce(:or)) if terms.any?
     end
+    @videos = @videos.order(created_at: :desc, id: :desc)
   end
 
-  def show 
-      @video = Video.find_by(id: params[:id])
-      @current_user = @current_user
-      if @video
-        render :show
-      else
-        render json: ['Video not found'], status: 404
-      end
+  def show
+    @video = Video.find(params[:id])
+    return render json: ['Video not found.'], status: :not_found unless @video.video.attached?
+
+    render :show
   end
 
   def create
-    return false unless logged_in?
-    @user = @current_user
-    @video = Video.new(video_params)
-    @video.creator_id = @user.id
+    return unless authorized_user?
+
+    upload = params[:video]
+    unless upload.is_a?(ActionDispatch::Http::UploadedFile) && upload.size.positive? &&
+           upload.size <= MAX_VIDEO_BYTES
+      return render json: ['Choose a video no larger than 100 MB.'], status: 422
+    end
+
+    # Inspect the actual bytes, not the extension or browser-supplied MIME.
+    content_type = Marcel::MimeType.for(upload.tempfile)
+    upload.tempfile.rewind
+    unless VIDEO_TYPES.include?(content_type)
+      return render json: ['Choose an MP4, WebM, or MOV video.'], status: 422
+    end
+
+    @video = current_user.videos.build(video_params)
+    @video.video.attach(io: upload.tempfile, filename: upload.original_filename,
+                        content_type: content_type, identify: false)
     if @video.save
-      render 'api/videos/show'
+      render :show, status: :created
     else
       render json: @video.errors.full_messages, status: 422
     end
   end
 
   def destroy
-    @video = Video.find_by(id: params[:id])
-    @user = @video.creator
-    return false unless logged_in?(@user.id)
-    @video.delete
-    render 'api/videos/show'
+    return unless authorized_user?
+
+    @video = Video.find(params[:id])
+    return unless authorized_user?(@video.creator_id)
+
+    @video.destroy!
+    render json: { id: @video.id }
   end
 
   private
 
   def video_params
-    params.permit(:title, :description, :video)
-  end
-
-  def search_scores(search_params)
-    search_words = search_params.downcase.split(' ')
-    scores = {}
-
-    @videos.map do |video|
-      score = 0
-      title = video.title.downcase
-      desc = video.description.downcase
-
-      search_words.each { |word| score += 1 if title.include?("#{word}") || desc.include?("#{word}") }
-      scores[video.id] = score
-    end
-    scores
+    params.permit(:title, :description)
   end
 end

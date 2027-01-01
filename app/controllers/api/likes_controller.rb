@@ -1,72 +1,33 @@
 class Api::LikesController < ApplicationController
-  skip_before_action :verify_authenticity_token
-
   def create
-    return false unless authorized_user?
-    process_video_like if params[:video_id] 
+    return unless authorized_user?
+
+    @video = Video.find(params[:video_id])
+    value = params.expect(like: [:is_dislike])[:is_dislike]
+    unless [true, false, 'true', 'false'].include?(value)
+      return render json: ['Like or dislike must be true or false.'], status: 422
+    end
+    dislike = value == true || value == 'true'
+
+    # Serialize changes to this video's reactions so repeated requests cannot
+    # race between the lookup and insert.
+    @video.with_lock do
+      @like = @video.likes.find_by(creator: current_user)
+      if @like.nil?
+        @video.likes.create!(creator: current_user, is_dislike: dislike)
+      elsif @like.is_dislike == dislike
+        @like.destroy!
+      else
+        @like.update!(is_dislike: dislike)
+      end
+    end
+    render 'api/videos/show'
   end
 
   def show
+    return unless authorized_user?
+
+    @like = Like.find_by!(id: params[:id], video_id: params[:video_id], creator: current_user)
     render :show
-  end
-
-  def process_video_like
-    @video = Video.find_by(id: params[:video_id])
-    @like = Like.find_by(
-      video_id: @video.id,
-      creator_id: current_user.id
-    )
-    
-    unless @like
-      new_like
-    else
-      unless @like.is_dislike == true?(like_params[:is_dislike])
-        update_like
-      else
-        destroy_like
-      end
-    end
-  end
-
-  def new_like
-    @like = @video.likes.new(creator: current_user, is_dislike: true?(like_params[:is_dislike]))
-    if @like.save
-      render 'api/videos/show', status: :created
-    else
-      render json: @like.errors.full_messages, status: :unprocessable_entity
-    end
-  end
-
-  def update_like
-    # update the record if the user has a like on this record
-    ## and the is_dislike param does not match the curent record value
-    @like.is_dislike = true?(like_params[:is_dislike])
-
-    if @like.save
-      render 'api/videos/show'
-    else
-      render json: @like.errors.full_messages, status: 422
-    end
-  end
-
-  def destroy_like
-    # remove the record if the user has a like on this record
-    ## and the is_dislike param matches the curent record value
-
-    if @like.delete  
-      render 'api/videos/show'
-    else
-      render json: @like.errors.full_messages, status: 422
-    end
-  end
-
-  private
-
-  def like_params
-    params.require(:like).permit(:is_dislike, :creator_id, :video_id)
-  end
-
-  def true?(boolean_as_string)
-    boolean_as_string == "true"
   end
 end

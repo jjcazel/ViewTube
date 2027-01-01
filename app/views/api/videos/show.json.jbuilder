@@ -1,6 +1,6 @@
 
 json.video do 
-  if @current_user
+  if current_user
     json.partial! 'api/videos/video', video: @video
   else
     json.partial! 'api/videos/so_video', video: @video
@@ -22,7 +22,7 @@ end
 json.views do 
   @video.views.each do |view|
     json.set! view.id do
-      json.extract! view, :id, :video_id, :user_id
+      json.extract! view, :id, :video_id
     end
   end
 end
