@@ -17,9 +17,10 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: viewtube
-          POSTGRES_PASSWORD: viewtube
+          # Disposable loopback-only service, scoped to this CI run and attempt.
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
         ports:
-          - 5432:5432
+          - 127.0.0.1:5432:5432
         options: >-
           --health-cmd "pg_isready -U viewtube"
           --health-interval 5s
@@ -27,8 +28,8 @@ jobs:
           --health-retries 10
     env:
       DISABLE_SPRING: '1'
-      VIEWTUBE_DEVELOPMENT_DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_development
-      VIEWTUBE_TEST_DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_test
+      VIEWTUBE_DEVELOPMENT_DATABASE_URL: postgresql://viewtube:${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}@127.0.0.1:5432/viewtube_development
+      VIEWTUBE_TEST_DATABASE_URL: postgresql://viewtube:${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}@127.0.0.1:5432/viewtube_test
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
