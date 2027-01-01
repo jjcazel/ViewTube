@@ -16,7 +16,7 @@ const VideoIndexItem = (props) => {
   }
 
   return (
-    <Link to={`/videos/${video.id}`} className="index-item">
+    <Link to={`/videos/${video.id}`} className={`index-item ${props.featured ? "featured-card" : ""}`}>
       <video width="315" height="175" className="thumbnail-2" preload="metadata">
         <source src={video.videoUrl} />
         Your browser does not support the video tag.
@@ -26,12 +26,13 @@ const VideoIndexItem = (props) => {
           <i className="fas fa-user-circle"></i>
         </div>
         <section className="thumb-info">
-          <h1 className="thumb-title-2">{video.title}</h1>
+          <h2 className="thumb-title-2">{video.title}</h2>
           <div className="username">{username}</div>
           <div className="date-index-views-cont">
             <div className="date-index">{<LastSeen video={video} />}</div>
-            <div className="views">{video.views} views</div>
+            <div className="views">{video.views} {video.views === 1 ? "view" : "views"}</div>
           </div>
+          {props.featured && <p className="featured-description">{video.description}</p>}
         </section>
       </div>
     </Link>

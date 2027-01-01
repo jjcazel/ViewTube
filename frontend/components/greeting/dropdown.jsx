@@ -9,10 +9,24 @@ class Dropdown extends React.Component {
       displayMenu: false,
     };
 
+    this.menu = React.createRef();
+    this.trigger = React.createRef();
     this.showDropdownMenu = this.showDropdownMenu.bind(this);
     this.hideDropdownMenu = this.hideDropdownMenu.bind(this);
     this.logout = this.logout.bind(this);
   }
+
+  componentDidMount() {
+    document.addEventListener("pointerdown", this.handleOutside);
+  }
+
+  componentWillUnmount() {
+    document.removeEventListener("pointerdown", this.handleOutside);
+  }
+
+  handleOutside = event => {
+    if (this.state.displayMenu && !this.menu.current?.contains(event.target)) this.setState({ displayMenu: false });
+  };
 
   showDropdownMenu(event) {
     event.preventDefault();
@@ -31,8 +45,8 @@ class Dropdown extends React.Component {
   render() {
     return (
       <div>
-        <div className="signin-cont" onKeyDown={e => { if (e.key === "Escape") this.setState({ displayMenu: false }); }}>
-          <button className="signin" type="button" onClick={this.showDropdownMenu} aria-expanded={this.state.displayMenu} aria-label="Account menu">
+        <div ref={this.menu} className="signin-cont" onKeyDown={e => { if (e.key === "Escape" && this.state.displayMenu) { this.setState({ displayMenu: false }); this.trigger.current?.focus(); } }}>
+          <button ref={this.trigger} className="signin" type="button" onClick={this.showDropdownMenu} aria-expanded={this.state.displayMenu} aria-label="Account menu">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"

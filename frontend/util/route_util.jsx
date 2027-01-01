@@ -10,6 +10,9 @@ export function withRouter(Component) {
     const location = useLocation();
     const params = useParams();
     const history = {
+      replace(destination) {
+        navigate(destination, { replace: true });
+      },
       push(destination) {
         if (typeof destination === "string") {
           navigate(destination);

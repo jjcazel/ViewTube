@@ -46,7 +46,7 @@ class VideoSearchIndex extends React.Component {
             <div className="index-container-search">
               <h1 className="search-splash-top">{`Search Results for "${query}"`}</h1>
               {status === "loading" && <p role="status" className="video-list-status">Searching…</p>}
-              {status === "error" && <p role="alert" className="video-list-status">Could not load search results. Please try again.</p>}
+              {status === "error" && <div role="alert" className="library-empty"><p>Could not load search results.</p><button type="button" className="secondary-button" onClick={() => this.load()}>Try again</button></div>}
               {status === "ready" && (videos.length ? videos.map(video =>
                 <VideoSearchIndexItem key={video.id} video={video} user={this.props.users[video.creatorId]} />
               ) : <p className="no-result-message">No videos match "{query}".</p>)}

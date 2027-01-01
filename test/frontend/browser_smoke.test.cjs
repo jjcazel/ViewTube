@@ -150,6 +150,25 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.goto("http://viewtube.test/#/");
   await page.getByText("Sample clip", { exact: true }).waitFor();
   assert.equal(await page.getByText("Trending", { exact: true }).count(), 1);
+  // A sparse library features the real newest video; no duplicate or filler.
+  await page.getByText("Latest upload", { exact: true }).waitFor();
+  assert.equal(await page.locator(".featured-card").getByText("Other clip", { exact: true }).count(), 1);
+  assert.equal(await page.locator(".index-item").count(), 2);
+  const themeColor = selector => page.locator(selector).evaluate(node => getComputedStyle(node).backgroundColor);
+  assert.equal(await themeColor(".navbar-container"), "rgb(15, 15, 15)");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  assert.equal(await themeColor(".navbar-container"), "rgb(255, 255, 255)");
+  assert.equal(await themeColor(".row-wrapper"), "rgb(255, 255, 255)");
+  await page.reload();
+  await page.getByRole("button", { name: "Switch to dark theme" }).waitFor();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  assert.equal(await themeColor(".navbar-container"), "rgb(15, 15, 15)");
+  const navigation = page.getByRole("button", { name: "Navigation" });
+  await navigation.click();
+  assert.equal(await navigation.getAttribute("aria-expanded"), "true");
+  assert.equal(await page.locator("#navigation-sidebar").evaluate(node => Math.round(node.getBoundingClientRect().width)), 220);
+  await navigation.click();
+  assert.equal(await navigation.getAttribute("aria-expanded"), "false");
 
   await page.getByPlaceholder("Search").fill("Sample");
   await page.locator("form.search-container .button-search").click();
@@ -195,6 +214,10 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.locator("img.thumbs-gray").first().click();
   await page.waitForURL("**/#/signin");
   assert(!apiRequests.some((r) => r.verb === "POST" && /\/(likes|views)$/.test(r.endpoint)));
+  assert.equal(await themeColor(".email-form"), "rgb(33, 33, 33)");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  assert.equal(await themeColor(".email-form"), "rgb(244, 244, 244)");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await page.getByPlaceholder("Email").fill("");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByText("Enter a valid email address.").waitFor();
@@ -228,8 +251,33 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.getByText("Browser smoke comment", { exact: true }).waitFor();
   assert(commented);
 
-  await page.locator('a[href="#/upload"]').first().click();
+  // Upload is a real dialog: Escape/backdrop close it; a draft requires consent.
+  const uploadLink = page.getByRole("link", { name: "Upload a video", exact: true });
+  await uploadLink.click();
   await page.waitForURL("**/#/upload");
+  const dialog = page.getByRole("dialog", { name: "Upload a video" });
+  await dialog.waitFor();
+  assert.equal(await themeColor(".upload-form-details"), "rgb(33, 33, 33)");
+  await page.keyboard.press("Escape");
+  await page.waitForURL("**/#/videos/1");
+  await uploadLink.click();
+  await dialog.waitFor();
+  await page.mouse.click(6, 90);
+  await page.waitForURL("**/#/videos/1");
+  await uploadLink.click();
+  await dialog.waitFor();
+  await page.getByPlaceholder("Title (required)").fill("A draft");
+  await page.getByRole("button", { name: "Close upload" }).click();
+  await page.getByText("Discard this upload draft?").waitFor();
+  await page.getByRole("button", { name: "KEEP EDITING" }).click();
+  assert.equal(await page.getByPlaceholder("Title (required)").inputValue(), "A draft");
+  await dialog.getByRole("button", { name: "CANCEL", exact: true }).click();
+  await page.getByRole("button", { name: "DISCARD DRAFT" }).click();
+  await page.waitForURL("**/#/videos/1");
+  assert.equal(uploadAttempts, 0);
+  await uploadLink.click();
+  await page.waitForURL("**/#/upload");
+  await dialog.waitFor();
   await page.locator("#file-upload").setInputFiles(path.join(root, "test/fixtures/files/viewtube-sample.webm"));
   await page.getByPlaceholder("Title (required)").fill("Browser upload");
   await page.getByPlaceholder("Description (required)").fill("Upload smoke");
@@ -263,6 +311,10 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.setViewportSize({ width: 390, height: 844 });
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   assert(await fits(), "Home page overflows on mobile");
+  await page.getByRole("button", { name: "Navigation" }).click();
+  await page.locator("#navigation-drawer").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("#navigation-drawer").waitFor({ state: "detached" });
   await page.getByText("Sample clip", { exact: true }).click();
   await page.getByText("A test clip").waitFor();
   assert(await fits(), "Watch page overflows on mobile");
