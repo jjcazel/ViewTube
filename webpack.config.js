@@ -1,6 +1,6 @@
 const path = require("path");
 
-module.exports = {
+module.exports = (_env, argv) => ({
   context: __dirname,
   entry: "./frontend/view_tube.jsx",
   output: {
@@ -14,9 +14,7 @@ module.exports = {
         exclude: /node_modules/,
         use: {
           loader: "babel-loader",
-          options: {
-            presets: ["@babel/preset-env", "@babel/preset-react"],
-          },
+          options: { envName: argv.mode || "production" },
         },
       },
     ],
@@ -24,4 +22,4 @@ module.exports = {
   resolve: {
     extensions: [".js", ".jsx"],
   },
-};
+});

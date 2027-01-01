@@ -1,11 +1,9 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import DropdownContainer from "./dropdown_container";
-import createHistory from "history/createHashHistory";
 import SidebarContainer from "../Sidebar/sidebar_container";
 import SideBarModalContainer from "../Sidebar/sidebar_modal_container";
 
-require("history").createHashHistory;
 
 // lets refactor this as the navbar!
 
@@ -37,7 +35,7 @@ class Greeting extends React.Component {
   search(e) {
     e.preventDefault();
     this.props.fetchVideos(this.state);
-    createHistory().push("/search");
+    this.props.history.push("/search");
   }
 
   render() {
@@ -76,8 +74,7 @@ class Greeting extends React.Component {
                   onBlur={this.reactivateSpaceToPlay}
                   value={this.state.search}
                 ></input>
-                <button className="button-search">
-                  <button className="button-search">
+                <button className="button-search" type="submit">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="24"
@@ -85,12 +82,11 @@ class Greeting extends React.Component {
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="white"
-                      stroke-width="1"
+                      strokeWidth="1"
                     >
                       <circle cx="10" cy="10" r="7"></circle>
                       <line x1="14" y1="14" x2="20" y2="20"></line>
                     </svg>
-                  </button>
                 </button>
               </form>
             </div>

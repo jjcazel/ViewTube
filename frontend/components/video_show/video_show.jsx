@@ -3,8 +3,6 @@ import RightSidebarContainer from "../video_show/right_sidebar_container";
 import GreetingContainer from "../greeting/greeting_container";
 import CommentFormContainer from "./comment_form_container";
 import CommentIndexContainer from "./video_comment_container";
-// require("history").createHashHistory;
-import createHistory from "history/createHashHistory";
 
 class VideoShow extends React.Component {
   constructor(props) {
@@ -17,7 +15,7 @@ class VideoShow extends React.Component {
 
   componentDidMount() {
     this.props.fetchVideo(this.props.match.params.videoId);
-    if (this.props.video) {
+    if (this.props.video && this.props.currentUser) {
       this.props.addView(this.props.match.params.videoId);
       window.scrollTo(0, 0);
     }
@@ -31,18 +29,20 @@ class VideoShow extends React.Component {
     ) {
       console.log("video updating");
       this.props.fetchVideo(this.props.match.params.videoId);
-      this.props.addView(this.props.match.params.videoId);
+      if (this.props.currentUser) this.props.addView(this.props.match.params.videoId);
     }
   }
 
   ensureLoggedIn() {
     if (!this.props.currentUser) {
-      createHistory().push("/signin");
+      this.props.history.push("/signin");
+      return false;
     }
+    return true;
   }
 
   like() {
-    this.ensureLoggedIn();
+    if (!this.ensureLoggedIn()) return;
     const data = {
       videoId: this.props.videoId,
       isDislike: false,
@@ -51,7 +51,7 @@ class VideoShow extends React.Component {
   }
 
   dislike() {
-    this.ensureLoggedIn();
+    if (!this.ensureLoggedIn()) return;
     const data = {
       videoId: this.props.videoId,
       isDislike: true,

@@ -1,6 +1,6 @@
 import React from "react";
 import GreetingContainer from "../greeting/greeting_container";
-import { withRouter } from "react-router-dom";
+import { withRouter } from "../../util/route_util";
 import SidebarContainer from "../Sidebar/sidebar_container";
 
 class VideoUpload extends React.Component {
@@ -36,6 +36,7 @@ class VideoUpload extends React.Component {
   }
 
   addFileToState(files) {
+    if (files.length === 0) return;
     if (files.length > 1) {
       this.props.addUploadErrors(["Please upload one file at a time."]);
     } else {
@@ -146,7 +147,6 @@ class VideoUpload extends React.Component {
                   <div className="upload-errors">
                     {this.props.uploadErrors}
                     {this.props.otherErrors}
-                    {this.submit}
                   </div>
                 </div>
               </form>

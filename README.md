@@ -6,16 +6,16 @@ Welcome to **ViewTube**! This project is a tribute to YouTube, capturing its ess
 
 ## Run locally
 
-Use Ruby **3.1.2**, Bundler **2.3.13**, Node **22**, and a running PostgreSQL
-server. This setup uses a legacy Ruby and Rails stack and binds the app to
-your own computer. Use a fresh clone and local sample data.
+Use Ruby **3.4.13**, Bundler **2.6.9**, Node **22.24.0**, and a running PostgreSQL
+server. The restored app uses Rails 8.1 and binds to your own computer.
+Use a fresh clone and synthetic local sample data. This is a development/demo setup, not a publicly hardened service.
 
 1. Install the pinned runtimes with your version managers. For example, with
    rbenv and nvm configured in your shell:
 
    ```sh
-   rbenv install -s 3.1.2
-   gem install bundler -v 2.3.13
+   rbenv install -s 3.4.13
+   gem install bundler -v 2.6.9
    nvm install
    nvm use
    ruby -v
@@ -55,6 +55,20 @@ your own computer. Use a fresh clone and local sample data.
 
    To rebuild the JavaScript after editing the frontend, run
    `npm run build`. Use `npm start` in a separate terminal to watch for changes.
+
+## Dependency verification
+
+After setup, run the Rails tests and, optionally, the browser smoke test:
+
+```sh
+npx playwright install --only-shell chromium
+npm test
+npm audit --audit-level=low
+gem install bundler-audit -v 0.9.3 --no-document
+bundle-audit check --update
+```
+
+The browser smoke test executes the production React bundle against synthetic API fixtures. Rails integration tests exercise the actual database and storage APIs separately. These audits cover known dependency advisories; they do not establish that the application is safe to expose publicly.
 
 ## Live Demo
 <!--Check out ViewTube live [here](https://viewtube1.herokuapp.com).--> Dive deeper into the architecture and features through our detailed wiki pages:

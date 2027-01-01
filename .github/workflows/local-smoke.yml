@@ -11,7 +11,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-22.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     services:
       postgres:
         image: postgres:16
@@ -44,3 +44,18 @@ jobs:
           bundle exec bin/rails db:seed
           bundle exec bin/rails runner 'abort "Expected one playable sample" unless Video.count == 1 && Video.first.video.attached? && Video.first.video.blob.service.exist?(Video.first.video.key)'
       - run: bundle exec bin/rails test
+      - name: Browser smoke test (synthetic API fixtures)
+        run: |
+          browser="$(command -v google-chrome || command -v chromium || true)"
+          if [ -n "$browser" ]; then
+            CHROMIUM_EXECUTABLE="$browser" npm test
+          else
+            npx playwright install --with-deps --only-shell chromium
+            npm test
+          fi
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=low
+      - name: Audit Ruby dependencies
+        run: |
+          gem install bundler-audit -v 0.9.3 --no-document
+          bundle-audit check --update
