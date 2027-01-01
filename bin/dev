@@ -6,8 +6,15 @@ if [[ "${RAILS_ENV:-development}" != development || "${RACK_ENV:-development}" !
   echo "bin/dev only runs the local development app." >&2
   exit 1
 fi
-if [[ ! -s app/assets/javascripts/bundle.js ]]; then
-  echo "Run bin/setup once to install dependencies and build JavaScript." >&2
+if ! command -v npm >/dev/null || [[ ! -x node_modules/.bin/webpack ]]; then
+  echo "Activate the pinned Node version and install frontend dependencies with npm ci --include=dev --ignore-scripts --no-audit." >&2
+  exit 1
+fi
+
+# A local bundle is ignored by Git, so pulling source changes does not rebuild it.
+# Build on every launch (including after source files are deleted).
+if ! npm run build; then
+  echo "Frontend build failed. Check the Node version and run npm ci --include=dev --ignore-scripts --no-audit if dependencies changed." >&2
   exit 1
 fi
 

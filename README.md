@@ -57,9 +57,11 @@ Use a fresh clone and synthetic local sample data. This is a development/demo se
    and liking. You can reuse `test/fixtures/files/viewtube-sample.webm`
    for the upload with a new title.
 
-   After initial setup, start with `bin/dev` from the repository root. It does not
-   install dependencies, migrate, or seed a database. Re-run `bin/setup` only when
-   dependencies change or when you intentionally want to prepare a new local DB.
+   After initial setup, start with `bin/dev` from the repository root. It rebuilds
+   JavaScript at launch so a Git pull cannot leave the app serving an old bundle.
+   It does not install dependencies, migrate, or seed a database. Re-run `bin/setup`
+   only when dependencies change or when you intentionally want to prepare a new
+   local DB.
    If port 3000 is busy, use `PORT=3001 bin/dev`.
 
    The script respects `VIEWTUBE_DEVELOPMENT_DATABASE_URL` from your shell. If
@@ -68,8 +70,9 @@ Use a fresh clone and synthetic local sample data. This is a development/demo se
    separate `VIEWTUBE_TEST_DATABASE_URL` for tests; never point both at the same
    database. No credentials belong in Git.
 
-   To rebuild the JavaScript after editing the frontend, run
-   `npm run build`. Use `npm start` in a separate terminal to watch for changes.
+   While the server is running, rebuild JavaScript manually with `npm run build`
+   after editing the frontend, or use `npm start` in a separate terminal to watch
+   for changes.
 
 ## Dependency verification
 
