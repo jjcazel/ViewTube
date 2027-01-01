@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [[ "${VIEWTUBE_READ_ONLY_DEMO:-}" != 1 ]]; then
+  echo "Render build requires VIEWTUBE_READ_ONLY_DEMO=1." >&2
+  exit 1
+fi
+: "${DATABASE_URL:?Set the dedicated demo PostgreSQL connection URL}"
+: "${SECRET_KEY_BASE:?Set a strong, stable production secret}"
+export RAILS_ENV=production
+export BUNDLE_FROZEN=true
+
+bundle install
+npm ci --include=dev --ignore-scripts --no-audit
+npm run build
+bundle exec bin/rails assets:precompile

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [[ "${VIEWTUBE_READ_ONLY_DEMO:-}" != 1 ]]; then
+  echo "Render startup requires VIEWTUBE_READ_ONLY_DEMO=1." >&2
+  exit 1
+fi
+: "${DATABASE_URL:?Set the dedicated demo PostgreSQL connection URL}"
+: "${SECRET_KEY_BASE:?Set a strong, stable production secret}"
+export RAILS_ENV=production
+export RAILS_SERVE_STATIC_FILES=1
+export RAILS_LOG_TO_STDOUT=1
+
+# Render's free disk is ephemeral; prepare the dedicated catalog before serving.
+bundle exec bin/rails db:prepare
+bundle exec bin/rails runner db/demo_seeds.rb
+exec bundle exec bin/rails server -b 0.0.0.0 -p "${PORT:-10000}"
