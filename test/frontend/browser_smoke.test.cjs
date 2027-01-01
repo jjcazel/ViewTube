@@ -13,6 +13,9 @@ const clip = fs.readFileSync(path.join(root, "test/fixtures/files/viewtube-sampl
 // intentionally; Rails integration tests independently verify API/storage.
 const html = `<!doctype html><html><head><title>ViewTube fixture</title>
 <script>
+for (const image of ["logoUrl", "uploadUrl", "playIconUrl", "thumbsDownUrl", "thumbsDownBlueUrl", "thumbsUpUrl", "thumbsUpBlueUrl", "hamburgerUrl", "magGlass", "magGlassDarker"]) {
+  window[image] = "/placeholder.svg";
+}
 window.$ = { ajax: async ({ method, type, url, data }) => {
   const verb = method || type || "GET";
   const target = new URL(url, window.location.href);
@@ -56,11 +59,14 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   const page = await browser.newPage();
   const errors = [];
   const apiRequests = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(15000);
+  page.on("pageerror", (error) => { errors.push(error.message); console.error(error.stack); });
 
   let current = video;
   let commented = false;
   let liked = false;
+  let uploaded = null;
+  let signedUp = false;
   await page.route("http://viewtube.test/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -68,14 +74,28 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
     const endpoint = url.pathname;
     if (endpoint === "/") return route.fulfill({ contentType: "text/html", body: html });
     if (endpoint === "/assets/bundle.js") return route.fulfill({ contentType: "application/javascript", body: bundle });
+    if (endpoint === "/placeholder.svg") return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="black"/></svg>' });
     if (endpoint === "/sample.webm") return route.fulfill({ contentType: "video/webm", body: clip });
 
     apiRequests.push({ verb, endpoint, search: url.searchParams.get("search"), body: request.postData() || "" });
     const json = (body, status = 200) => route.fulfill({ status, json: body });
     if (endpoint === "/api/videos" && verb === "GET") return json({ "1": current });
+    if (endpoint === "/api/videos" && verb === "POST") {
+      const body = request.postData();
+      assert(body.includes("Browser upload") && body.includes("viewtube-sample.webm"));
+      uploaded = { ...video, id: 2, title: "Browser upload", description: "Upload smoke" };
+      return json({ ...detail, video: { "2": uploaded } });
+    }
     if (endpoint === "/api/users" && verb === "GET") return json({ "1": user });
+    if (endpoint === "/api/users" && verb === "POST") {
+      signedUp = new URLSearchParams(request.postData()).get("user[email]") === user.email;
+      return json(user);
+    }
     if (endpoint === "/api/videos/1" && verb === "GET") return json({ ...detail, video: { "1": current } });
     if (endpoint === "/api/videos/1/views" && verb === "POST") return json(detail);
+    if ((endpoint === "/api/videos/2" && verb === "GET") || (endpoint === "/api/videos/2/views" && verb === "POST")) {
+      return json({ ...detail, video: { "2": uploaded } });
+    }
     if (endpoint === "/api/identifier" && verb === "GET") {
       return json({ identifier: url.searchParams.get("identifier[identifier]") === user.email });
     }
@@ -145,6 +165,16 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.getByText("Browser smoke comment", { exact: true }).waitFor();
   assert(commented);
 
+  await page.locator('a[href="#/upload"]').first().click();
+  await page.waitForURL("**/#/upload");
+  await page.locator("#file-upload").setInputFiles(path.join(root, "test/fixtures/files/viewtube-sample.webm"));
+  await page.getByPlaceholder("Title (required)").fill("Browser upload");
+  await page.getByPlaceholder("Description (required)").fill("Upload smoke");
+  await page.getByRole("button", { name: "SUBMIT", exact: true }).click();
+  await page.waitForURL("**/#/videos/2");
+  await page.getByText("Upload smoke", { exact: true }).waitFor();
+  assert(uploaded);
+
   await page.locator(".signin-cont").click();
   await page.getByText("Sign out", { exact: true }).click();
   await page.waitForURL("**/#/");
@@ -154,5 +184,13 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   // Navigate directly to the signup screen, ensuring it remains reachable.
   await page.goto("http://viewtube.test/#/signup");
   await page.getByText("Create your ViewTube Account", { exact: true }).waitFor();
+  await page.getByPlaceholder("First name").fill("Test");
+  await page.getByPlaceholder("Last name").fill("Viewer");
+  await page.getByPlaceholder("Your email address").fill(user.email);
+  await page.getByPlaceholder("Password").fill("test-password");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.waitForURL("**/#/");
+  await page.getByText("Recommended", { exact: true }).waitFor();
+  assert(signedUp);
   assert.deepEqual(errors, []);
 });
