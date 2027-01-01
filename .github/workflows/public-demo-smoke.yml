@@ -1,0 +1,100 @@
+name: Public demo smoke test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  production-preview:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: viewtube
+          POSTGRES_PASSWORD: viewtube
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U viewtube"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
+        with:
+          bundler-cache: true
+      - name: Local one-command startup
+        env:
+          VIEWTUBE_DEVELOPMENT_DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_development
+          VIEWTUBE_TEST_DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_test
+          PORT: 3000
+        run: |
+          bin/setup
+          bin/dev > /tmp/viewtube-local.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          curl --fail --retry 45 --retry-connrefused --retry-delay 1 --max-time 8 --silent --show-error http://127.0.0.1:3000/ > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/videos?search=sample | grep -q 'ViewTube sample clip'
+      - name: Production build, start, and missing-file restart
+        env:
+          VIEWTUBE_READ_ONLY_DEMO: "1"
+          VIEWTUBE_ASSUME_SSL: "1"
+          DATABASE_URL: postgresql://viewtube:viewtube@127.0.0.1:5432/viewtube_demo_ci
+          PORT: 10000
+          RAILS_MAX_THREADS: 2
+        run: |
+          export RAILS_ENV=production
+          export SECRET_KEY_BASE="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')"
+          bin/render-build
+          if VIEWTUBE_READ_ONLY_DEMO=0 bin/render-start; then
+            echo "Unexpected start without read-only opt-in"
+            exit 1
+          fi
+          start_demo() {
+            bin/render-start >> /tmp/viewtube-demo.log 2>&1 &
+            server=$!
+            curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 8 --silent --show-error http://127.0.0.1:10000/ > /dev/null
+          }
+          stop_demo() {
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+          }
+          trap 'stop_demo; cat /tmp/viewtube-demo.log' EXIT
+
+          start_demo
+          node test/deployment/public-demo.cjs
+          stop_demo
+
+          # In this disposable CI database only, simulate Render's lost disk
+          # while preserving the row and existing blob identity.
+          bundle exec bin/rails runner 'video = Video.first; blob = video.video.blob; File.write(Rails.root.join("tmp/demo-seed-identity.json"), [video.id, blob.id, blob.key].to_json); blob.service.delete(blob.key); abort "Synthetic file still exists" if blob.service.exist?(blob.key)'
+
+          start_demo
+          node test/deployment/public-demo.cjs
+          stop_demo
+          trap - EXIT
+
+          bundle exec bin/rails runner 'video = Video.first; blob = video.video.blob; abort "Seed identity changed" unless User.count == 1 && Video.count == 1 && ActiveStorage::Blob.count == 1 && [video.id, blob.id, blob.key] == JSON.parse(File.read(Rails.root.join("tmp/demo-seed-identity.json")))'
+          bundle exec bin/rails runner 'User.create!(email: "unrelated@example.test", first_name: "Other", last_name: "User", password: SecureRandom.hex(24))'
+          if bundle exec bin/rails runner db/demo_seeds.rb > /tmp/viewtube-refused-seed.log 2>&1; then
+            echo "Demo seed accepted unrelated records"
+            exit 1
+          fi
+          grep -q 'Refusing to seed a non-demo database' /tmp/viewtube-refused-seed.log
+          bundle exec bin/rails runner 'abort "Existing records changed" unless User.count == 2 && Video.count == 1 && ActiveStorage::Blob.count == 1'
+
+      - name: Display smoke logs on failure
+        if: failure()
+        run: |
+          cat /tmp/viewtube-local.log /tmp/viewtube-demo.log /tmp/viewtube-refused-seed.log 2>/dev/null || true

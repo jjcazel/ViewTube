@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [[ "${RAILS_ENV:-development}" != development || "${RACK_ENV:-development}" != development ]]; then
+  echo "bin/dev only runs the local development app." >&2
+  exit 1
+fi
+if [[ ! -s app/assets/javascripts/bundle.js ]]; then
+  echo "Run bin/setup once to install dependencies and build JavaScript." >&2
+  exit 1
+fi
+
+# Keep the configured local database; never run setup or seed on each launch.
+export RAILS_ENV=development
+exec bundle exec bin/rails server -b 127.0.0.1 -p "${PORT:-3000}"

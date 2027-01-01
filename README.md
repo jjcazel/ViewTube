@@ -4,6 +4,10 @@
 ## Introduction
 Welcome to **ViewTube**! This project is a tribute to YouTube, capturing its essence while integrating my enhancements. It stands as the capstone project of my coding boot camp, marking both the culmination of my initial journey into software development and the beginning of a deep-seated passion for building software. Built from the ground up, it demonstrates my evolution as a developer, featuring user authentication, video playback, commenting, and more, utilizing Ruby on Rails, React-Redux, and PostgreSQL.
 
+## Maintenance (January 2027)
+
+ViewTube remains my first coding bootcamp project: its Rails/React architecture and original look tell the story of where I started. Maintenance restores it on supported runtimes, keeps dependencies and security fixes current, and improves usability without turning it into a different application.
+
 ## Run locally
 
 Use Ruby **3.4.13**, Bundler **2.6.9**, Node **22.24.0**, and a running PostgreSQL
@@ -44,7 +48,7 @@ Use a fresh clone and synthetic local sample data. This is a development/demo se
 
    ```sh
    DISABLE_SPRING=1 bundle exec bin/rails test
-   DISABLE_SPRING=1 bundle exec bin/rails server -b 127.0.0.1
+   bin/dev
    ```
 
    Visit [http://127.0.0.1:3000](http://127.0.0.1:3000) in Chrome. Play
@@ -52,6 +56,17 @@ Use a fresh clone and synthetic local sample data. This is a development/demo se
    local account to test signing out, signing back in, uploading, commenting,
    and liking. You can reuse `test/fixtures/files/viewtube-sample.webm`
    for the upload with a new title.
+
+   After initial setup, start with `bin/dev` from the repository root. It does not
+   install dependencies, migrate, or seed a database. Re-run `bin/setup` only when
+   dependencies change or when you intentionally want to prepare a new local DB.
+   If port 3000 is busy, use `PORT=3001 bin/dev`.
+
+   The script respects `VIEWTUBE_DEVELOPMENT_DATABASE_URL` from your shell. If
+   you configured a dedicated database for this checkout earlier, keep using that
+   same URL rather than accidentally opening a fresh default database. Use the
+   separate `VIEWTUBE_TEST_DATABASE_URL` for tests; never point both at the same
+   database. No credentials belong in Git.
 
    To rebuild the JavaScript after editing the frontend, run
    `npm run build`. Use `npm start` in a separate terminal to watch for changes.
@@ -71,7 +86,15 @@ bundle-audit check --update
 The browser smoke test executes the production React bundle against synthetic API fixtures. Rails integration tests exercise the actual database and storage APIs separately. These audits cover known dependency advisories; they do not establish that the application is safe to expose publicly.
 
 ## Live Demo
-<!--Check out ViewTube live [here](https://viewtube1.herokuapp.com).--> Dive deeper into the architecture and features through our detailed wiki pages:
+
+The historical Heroku deployment is no longer the live app. For a low-maintenance
+public preview with only synthetic media and no visitor writes, see the
+[optional free-tier deployment guide](docs/deploy-demo.md). Do not deploy before
+the security and verification steps in that guide are complete. The original
+interactive features are available in the local app.
+
+## Architecture
+Dive deeper into the architecture and original features through the wiki:
 - [ViewTube Schema](https://github.com/jjcazel/ViewTube/wiki/ViewTube-Schema)
 - [Sample State](https://github.com/jjcazel/ViewTube/wiki/Sample-State)
 - [Frontend Routes](https://github.com/jjcazel/ViewTube/wiki/Frontend-Routes)
@@ -83,7 +106,7 @@ The browser smoke test executes the production React bundle against synthetic AP
 Implemented robust user creation and authentication, leveraging Bcrypt for secure password handling and session management.
 
 ### Video Playback & Storage
-Developed a comprehensive video playback feature, utilizing AWS S3 for video hosting, enabling users to upload, store, and view content seamlessly.
+Developed a video playback feature that originally used AWS S3 for hosting, enabling users to upload, store, and view content. The maintained local app uses Active Storage on disk; the optional public preview restores only its bundled demo clip.
 
 ### Interactive User Interface
 Crafted a highly interactive UI, closely mirroring Google's sign-in and account creation forms, to provide a familiar and intuitive user experience.
