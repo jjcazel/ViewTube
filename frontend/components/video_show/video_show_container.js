@@ -22,10 +22,10 @@ const msp = (state, ownProps) => {
 };
 
 const mdp = (dispatch) => ({
-  fetchVideo: (video) => dispatch(fetchVideo(video)),
+  fetchVideo: (video, isCurrent) => dispatch(fetchVideo(video, isCurrent)),
   fetchUser: (id) => dispatch(fetchUser(id)),
   addLikeOrDislike: (data) => dispatch(addLikeOrDislike(data)),
-  addView: (id) => dispatch(addView(id)),
+  addView: (id, isCurrent) => dispatch(addView(id, isCurrent)),
 });
 
 export default connect(msp, mdp)(VideoShow);
