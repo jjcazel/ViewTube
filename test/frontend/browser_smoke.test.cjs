@@ -79,6 +79,11 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   let uploadAttempts = 0;
   let commentAttempts = 0;
   let signedUp = false;
+  let releaseOther;
+  let markOtherStarted;
+  const otherStarted = new Promise(resolve => { markOtherStarted = resolve; });
+  const otherGate = new Promise(resolve => { releaseOther = resolve; });
+  t.after(() => releaseOther());
   await page.route("http://viewtube.test/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -94,7 +99,10 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
     const json = (body, status = 200) => route.fulfill({ status, json: body });
     if (endpoint === "/api/videos" && verb === "GET") {
       const search = url.searchParams.get("search");
-      if (search === "Other") await new Promise(resolve => setTimeout(resolve, 250));
+      if (search === "Other") {
+        markOtherStarted();
+        await otherGate;
+      }
       const list = [current, otherVideo].filter(item => !search || item.title.includes(search));
       return json(Object.fromEntries(list.map(item => [item.id, item])));
     }
@@ -157,10 +165,17 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   // Search results must be independent of other fetched entities and of a slower earlier request.
   await page.getByPlaceholder("Search").fill("Other");
   await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.waitForURL("**/#/search?q=Other");
+  await page.getByText('Search Results for "Other"').waitFor();
+  await otherStarted;
   await page.getByPlaceholder("Search").fill("Sample");
   await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.waitForURL("**/#/search?q=Sample");
   await page.getByText("Sample clip", { exact: true }).waitFor();
-  await page.waitForTimeout(350);
+  const olderResponse = page.waitForResponse(response => new URL(response.url()).searchParams.get("search") === "Other");
+  releaseOther();
+  await olderResponse;
+  await page.waitForTimeout(100);
   assert.equal(await page.getByText("Other clip", { exact: true }).count(), 0);
   await page.getByPlaceholder("Search").fill("absent");
   await page.getByRole("button", { name: "Search", exact: true }).click();
