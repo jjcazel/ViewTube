@@ -22,7 +22,7 @@ const VideoSearchIndexItem = (props) => {
   return (
     <main onClick={handleClick} className="index-item-search">
       <video width="250" height="140" className="thumbnail-2-search">
-        <source src={video.videoUrl} type="video/mp4" />
+        <source src={video.videoUrl} />
         Your browser does not support the video tag.
       </video>
 

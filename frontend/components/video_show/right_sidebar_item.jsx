@@ -22,7 +22,7 @@ const RightSidebarItem = (props) => {
   return (
     <div onClick={handleClick} className="rightsidebar-item">
       <video className="thumbnail">
-        <source src={video.videoUrl} type="video/mp4" />
+        <source src={video.videoUrl} />
         Your browser does not support the video tag.
       </video>
 

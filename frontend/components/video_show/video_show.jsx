@@ -70,7 +70,7 @@ class VideoShow extends React.Component {
           autoPlay
           className="video-big"
         >
-          <source src={video.videoUrl} type="video/mp4" />
+          <source src={video.videoUrl} />
           Your browser does not support the video tag.
         </video>
       </div>
