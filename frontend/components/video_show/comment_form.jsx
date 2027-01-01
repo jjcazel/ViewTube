@@ -2,95 +2,49 @@ import React from "react";
 import { Link } from "react-router";
 
 class CommentForm extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      comments: this.props.comments,
-      newCommentBody: "",
-    };
-  }
+  state = { newCommentBody: "", pending: false, error: "" };
 
-  update(e) {
-    this.setState({ newCommentBody: e.target.value });
-  }
-
-  handleCancel(e) {
+  handleComment = (e) => {
     e.preventDefault();
-    this.setState({ newCommentBody: "" });
-  }
-
-  handleComment(e) {
-    e.preventDefault();
-    this.props.postComment(this.props.videoId, this.state.newCommentBody);
-    this.setState({ newCommentBody: "" });
-  }
+    if (this.state.pending || !this.state.newCommentBody.trim() || !this.props.currentUser || window.viewtubeReadOnlyDemo) return;
+    this.setState({ pending: true, error: "" });
+    this.props.postComment(this.props.videoId, this.state.newCommentBody.trim()).then(() => {
+      this.setState({ newCommentBody: "" });
+    }).catch(() => {
+      this.setState({ error: "Could not post your comment. Please try again." });
+    }).finally(() => this.setState({ pending: false }));
+  };
 
   render() {
-    let currentUser = this.props.currentUser;
-    const commentButton =
-      this.state.newCommentBody.length > 0 ? (
-        <button
-          className="comment-comment-btn-blue"
-          onClick={this.handleComment.bind(this)}
-        >
-          COMMENT
-        </button>
-      ) : (
-        <button className="comment-comment-btn">COMMENT</button>
-      );
-
-    const commentInput = currentUser ? (
-      <input
-        type="text"
-        value={this.state.newCommentBody}
-        onChange={this.update.bind(this)}
-        className="comment-input-text"
-        placeholder="Add a public comment..."
-      />
-    ) : (
-      <Link to={`/signin`}>
-        <input
-          type="text"
-          value={this.state.newCommentBody}
-          onChange={this.update.bind(this)}
-          className="comment-input-text"
-          placeholder="Add a public comment..."
-        />
-      </Link>
-    );
-
-    const commentIcon = currentUser ? (
-      <div className="comment-input-icon">
-        <p className="comment-initial">{currentUser.first_name[0]}</p>{" "}
-        {/* first letter of first name */}
-      </div>
-    ) : (
-      <div className="comment-input-icon">
-        <i className="fas fa-user-circle"></i>
-      </div>
-    );
-
+    const { currentUser } = this.props;
+    const { newCommentBody, pending, error } = this.state;
+    const readOnly = window.viewtubeReadOnlyDemo;
+    const canComment = currentUser && !readOnly;
     return (
-      <div className="comment-form">
+      <form className="comment-form" onSubmit={this.handleComment}>
         <div className="comments-count">
           <p>{this.props.comments.length} Comments</p>
         </div>
         <div className="comment-input">
-          {commentIcon}
-          {commentInput}
-        </div>
-        <div className="comment-form-buttons">
-          <div className="comment-buttons-div">
-            <button
-              className="comment-cancel-btn"
-              onClick={this.handleCancel.bind(this)}
-            >
-              CANCEL
-            </button>
-            {commentButton}
+          <div className="comment-input-icon">
+            {currentUser ? <p className="comment-initial">{currentUser.first_name?.[0] || "?"}</p> : <i aria-hidden="true" className="fas fa-user-circle" />}
           </div>
+          {canComment ? <input type="text" aria-label="Add a public comment" value={newCommentBody}
+            onChange={e => this.setState({ newCommentBody: e.target.value, error: "" })}
+            className="comment-input-text" placeholder="Add a public comment..." disabled={pending} />
+            : readOnly ? <p className="comment-input-text">Comments are read-only in this demo.</p>
+            : <Link className="comment-input-text guest-comment" to="/signin">Sign in to add a public comment…</Link>}
         </div>
-      </div>
+        {canComment && <div className="comment-form-buttons">
+          <div className="comment-buttons-div">
+            <button type="button" className="comment-cancel-btn" disabled={pending}
+              onClick={() => this.setState({ newCommentBody: "", error: "" })}>CANCEL</button>
+            <button type="submit" className={newCommentBody.trim() && !pending ? "comment-comment-btn-blue" : "comment-comment-btn"}
+              disabled={!newCommentBody.trim() || pending}>{pending ? "POSTING…" : "COMMENT"}</button>
+          </div>
+        </div>}
+        {error && <p role="alert" className="form-error">{error}</p>}
+      </form>
     );
   }
 }

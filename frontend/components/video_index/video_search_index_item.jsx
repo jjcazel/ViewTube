@@ -1,14 +1,10 @@
 import React from "react";
-import { withRouter } from "../../util/route_util";
+import { Link } from "react-router";
 import LastSeen from "./react_time_ago";
 
 const VideoSearchIndexItem = (props) => {
   const video = props.video;
   const user = props.user;
-
-  const handleClick = () => {
-    props.history.push(`/videos/${video.id}`);
-  };
 
   let username;
   if (user) {
@@ -20,8 +16,8 @@ const VideoSearchIndexItem = (props) => {
   }
 
   return (
-    <main onClick={handleClick} className="index-item-search">
-      <video width="250" height="140" className="thumbnail-2-search">
+    <Link to={`/videos/${video.id}`} className="index-item-search">
+      <video width="250" height="140" className="thumbnail-2-search" preload="metadata">
         <source src={video.videoUrl} />
         Your browser does not support the video tag.
       </video>
@@ -35,8 +31,8 @@ const VideoSearchIndexItem = (props) => {
         </section>
         <div className="views-search-2">{video.description}</div>
       </div>
-    </main>
+    </Link>
   );
 };
 
-export default withRouter(VideoSearchIndexItem);
+export default VideoSearchIndexItem;

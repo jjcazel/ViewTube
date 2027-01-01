@@ -11,7 +11,7 @@ export default (state = _nullErrors, action) => {
   switch (action.type) {
     case RECEIVE_ERRORS:
       // return Object.assign({errors: action.errors });
-      return [action.errors];
+      return (Array.isArray(action.errors) ? action.errors.flat() : [action.errors]).filter(error => typeof error === "string");
     case RECEIVE_CURRENT_USER:
       return _nullErrors;
     case CLEAR_ERRORS:

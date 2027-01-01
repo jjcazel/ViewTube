@@ -1,4 +1,5 @@
 import { connect } from "react-redux";
+import { withRouter } from "../../util/route_util";
 import VideoIndex from "./video_index";
 import VideoSearchIndex from "./video_search_index";
 import { fetchVideos } from "../../actions/video_actions";
@@ -19,4 +20,4 @@ const mdp = (dispatch) => ({
 });
 
 export const VideoIndexContainer = connect(msp, mdp)(VideoIndex);
-export const VideoSearchIndexContainer = connect(msp, mdp)(VideoSearchIndex);
+export const VideoSearchIndexContainer = withRouter(connect(msp, mdp)(VideoSearchIndex));

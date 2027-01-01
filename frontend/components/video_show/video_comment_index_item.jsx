@@ -1,53 +1,27 @@
 import React from "react";
 
 const CommentIndexItem = ({ comment, currentUser, deleteComment }) => {
-  // comment is pojo like below
-  // comments: {
-  //   id: 2,
-  //   body: 'this is comment body',
-  //   user_id: 14,
-  //   username: 'user's first and last name' ?
-  //   video_id: 9
-  // }
-
-  const deleteButton = currentUser ? (
-    currentUser.id === comment.user_id ? (
-      <button
-        className="comment-delete-btn"
-        onClick={() => {
-          deleteComment(comment.id);
-        }}
-      >
-        DELETE
-      </button>
-    ) : (
-      <div></div>
-    )
-  ) : (
-    <div></div>
-  );
-
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const canDelete = !window.viewtubeReadOnlyDemo && currentUser && currentUser.id === comment.user_id;
+  const remove = async () => {
+    setPending(true);
+    setError("");
+    try { await deleteComment(comment.id); }
+    catch (_) { setError("Could not delete this comment."); setPending(false); }
+  };
   return (
-    <div className="comment-item">
-      <div className="comment-item-icon">
-        <p>{comment.first_name[0]}</p>
-      </div>
+    <li className="comment-item">
+      <div className="comment-item-icon"><p>{comment.first_name?.[0] || "?"}</p></div>
       <div className="comment-username-body">
-        <div className="comment-username">
-          {/* commenter name */}
-          {`${comment.first_name} ${comment.last_name}`}{" "}
-          {/* need to make this the user's first and last name */}
-        </div>
-        <div className="comment-body">
-          {/* comment body */}
-          {comment.body}
-        </div>
+        <div className="comment-username">{comment.first_name} {comment.last_name}</div>
+        <div className="comment-body">{comment.body}</div>
+        {error && <p role="alert" className="form-error">{error}</p>}
       </div>
-      <div className="comment-delete">
-        {/* delete button holder */}
-        {deleteButton}
-      </div>
-    </div>
+      {canDelete && <div className="comment-delete">
+        <button className="comment-delete-btn" type="button" onClick={remove} disabled={pending} aria-label="Delete comment">DELETE</button>
+      </div>}
+    </li>
   );
 };
 

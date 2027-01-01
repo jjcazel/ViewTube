@@ -31,8 +31,8 @@ class Dropdown extends React.Component {
   render() {
     return (
       <div>
-        <div className="signin-cont" onClick={this.showDropdownMenu}>
-          <div className="signin">
+        <div className="signin-cont" onKeyDown={e => { if (e.key === "Escape") this.setState({ displayMenu: false }); }}>
+          <button className="signin" type="button" onClick={this.showDropdownMenu} aria-expanded={this.state.displayMenu} aria-label="Account menu">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -43,7 +43,7 @@ class Dropdown extends React.Component {
               <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
             </svg>
             <div className="user-email">{this.props.currentUser.email}</div>
-          </div>
+          </button>
 
           {this.state.displayMenu ? (
             <ul className="dropdown">
@@ -96,10 +96,7 @@ class Dropdown extends React.Component {
                     Jared's Site
                   </a>
                 </li>
-                <li className="signout" onClick={this.logout}>
-                  <i className="fas fa-sign-out-alt"></i>
-                  <strong className="git">Sign out</strong>
-                </li>
+                <li><button type="button" className="signout signout-button" onClick={this.logout}><i aria-hidden="true" className="fas fa-sign-out-alt"></i><strong className="git">Sign out</strong></button></li>
               </div>
             </ul>
           ) : null}
