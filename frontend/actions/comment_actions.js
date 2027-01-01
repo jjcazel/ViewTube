@@ -14,7 +14,7 @@ export const postComment = (video_id, body) => {
 export const deleteComment = (id) => {
   return (dispatch) => {
     return CommentAPIUtil.deleteComment(id).then((comment) =>
-      dispatch({ type: DELETE_COMMENT, commentId: comment.id })
+      dispatch({ type: DELETE_COMMENT, commentId: comment.id, videoId: comment.video_id })
     );
   };
 };

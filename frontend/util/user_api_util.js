@@ -1,12 +1,14 @@
+import ajax from "./ajax";
+
 export const fetchUser = (id) => {
-  return $.ajax({
+  return ajax({
     method: "GET",
     url: `/api/users/${id}`,
   });
 };
 
 export const fetchUsers = () => {
-  return $.ajax({
+  return ajax({
     method: "GET",
     url: "/api/users",
   });

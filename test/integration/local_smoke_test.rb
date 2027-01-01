@@ -17,6 +17,29 @@ class LocalSmokeTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'window.currentUser'
   end
 
+  test 'known frontend GET paths directly render the React shell' do
+    %w[/signin /login /signup /search?q=sample /upload /videos/42].each do |path|
+      get path
+      assert_response :success, "Expected the shell for #{path}"
+      assert_select '#root'
+      assert_equal 'text/html', response.media_type
+    end
+  end
+
+  test 'frontend routes do not swallow unknown server paths or writes' do
+    %w[/api/unknown /assets/unknown.css /rails/active_storage/unknown /unknown /videos/invalid /login.json /videos/42.json].each do |path|
+      begin
+        get path
+        assert_response :not_found, "Unexpected shell route for #{path}"
+        refute_includes response.body, 'id="root"'
+      rescue ActionController::RoutingError
+        # Test mode raises missing routes rather than formatting the HTTP 404.
+        assert true
+      end
+    end
+    assert_raises(ActionController::RoutingError) { post '/login' }
+  end
+
   test 'a user can sign up, sign out, and sign back in' do
     credentials = {
       email: 'smoke-user@example.test',

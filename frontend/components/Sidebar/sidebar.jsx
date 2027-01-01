@@ -1,112 +1,34 @@
 import React from "react";
-import { Link } from "react-router";
-import { closeModal } from "../../actions/ui_actions";
+import { NavLink, Link, useLocation } from "react-router";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faHouse, faCodeBranch, faUserCircle, faVideo } from "@fortawesome/free-solid-svg-icons";
+import { useAppearance } from "../appearance";
 
-const SideBar = (props) => {
-  let currentUser = props.currentUser;
+const SideBar = ({ currentUser, expanded: expandedOverride, onNavigate, drawer = false }) => {
+  const { sidebarExpanded } = useAppearance();
+  const location = useLocation();
+  const expanded = expandedOverride ?? sidebarExpanded;
 
-  const expand = props.expand ? "" : "collapse";
-  const modalStatus = props.modal ? "modal-show" : "modal-hide";
+  const content = (label, icon) => <>
+    <span className="side-bar-icon" aria-hidden="true">{icon}</span>
+    <span className="side-bar-text">{label}</span>
+  </>;
+  const glyph = icon => <FontAwesomeIcon icon={icon} />;
+  const external = (url, label, icon) => <a className="side-bar-links-wrap side-bar-link-box" href={url} target="_blank" rel="noopener noreferrer" title={label} onClick={onNavigate}>{content(label, icon)}</a>;
 
-  const loginSection = props.expand ? (
-    currentUser ? (
-      <div></div>
-    ) : (
-      <div className="side-bar-login-box">
-        <div className="side-bar-login-text">
-          <span>Sign in to like videos, comment, and subscribe.</span>
-        </div>
-        <div className="nav-sign-in-div">
-          <Link className="nav-sign-in" to="/signin">
-            <i className="fas fa-user-circle sign-in-icon"></i>
-            <p className="sign-in-text">SIGN IN</p>
-          </Link>
-        </div>
-      </div>
-    )
-  ) : (
-    <div></div>
-  );
-
-  const sideBarWhole = (
-    <aside className={`side-bar-whole ${expand}`}>
-      <div className="side-bar-links">
-        {/* <Link className="side-bar-links-wrap" to='/'>
-          <div className="side-bar-link-box">
-            <div className="side-bar-icon">
-              <i className="fas fa-home"></i>
-            </div> */}
-        {/* <div className="side-bar-text">
-              <span>Home</span>
-            </div> */}
-        {/* </div>
-        </Link> */}
-
-        <a
-          href="https://github.com/jjcazel"
-          className="side-bar-links-wrap"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div className="side-bar-link-box">
-            <div className="side-bar-icon">
-              <i className="fab fa-github"></i>
-            </div>
-            <div className="side-bar-text">
-              <span>Github</span>
-            </div>
-          </div>
-        </a>
-
-        <a
-          href="https://www.linkedin.com/in/jared-cazel-ab84a695/"
-          className="side-bar-links-wrap"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div className="side-bar-link-box">
-            <div className="side-bar-icon">
-              <i className="fab fa-linkedin"></i>
-            </div>
-            <div className="side-bar-text">
-              <span>LinkedIn</span>
-            </div>
-          </div>
-        </a>
-
-        <a
-          href="https://jaredcazel.com/"
-          className="side-bar-links-wrap"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div className="side-bar-link-box">
-            <div className="side-bar-icon">
-              <i className="fas fa-user-circle"></i>
-            </div>
-            <div className="side-bar-text">
-              <span>Author's site</span>
-            </div>
-          </div>
-        </a>
-
-        {!window.viewtubeReadOnlyDemo && <Link className="side-bar-links-wrap" to={currentUser ? "/upload" : "/signin"}>
-          <div className="side-bar-link-box">
-            <div className="side-bar-icon">
-              <i className="fas fa-video"></i>
-            </div>
-            <div className="side-bar-text">
-              <span>Upload</span>
-            </div>
-          </div>
-        </Link>}
-      </div>
-
-      {/* {loginSection} */}
+  return (
+    <aside className={`side-bar-whole ${expanded ? "expanded" : "collapse"}`} id={drawer ? "navigation-drawer" : "navigation-sidebar"}>
+      <nav className="side-bar-links" aria-label="ViewTube navigation">
+        <NavLink end to="/" className="side-bar-links-wrap side-bar-link-box" title="Home" onClick={onNavigate}>{content("Home", glyph(faHouse))}</NavLink>
+        {!window.viewtubeReadOnlyDemo && <Link className="side-bar-links-wrap side-bar-link-box" to={currentUser ? "/upload" : "/signin"}
+          state={currentUser ? { background: location } : undefined} title="Upload" onClick={onNavigate}>{content("Upload", glyph(faVideo))}</Link>}
+        <div className="sidebar-divider" />
+        {external("https://github.com/jjcazel", "GitHub", glyph(faCodeBranch))}
+        {external("https://www.linkedin.com/in/jared-cazel-ab84a695/", "LinkedIn", <span className="linkedin-icon">in</span>)}
+        {external("https://jaredcazel.com/", "Author's site", glyph(faUserCircle))}
+      </nav>
     </aside>
   );
-
-  return sideBarWhole;
 };
 
 export default SideBar;

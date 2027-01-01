@@ -1,6 +1,8 @@
+import ajax from "./ajax";
+
 // post a comment
 export const postComment = (video_id, body) => {
-  return $.ajax({
+  return ajax({
     type: `POST`,
     url: `/api/videos/${video_id}/comments`,
     data: { body },
@@ -9,7 +11,7 @@ export const postComment = (video_id, body) => {
 
 // delete a comment
 export const deleteComment = (id) => {
-  return $.ajax({
+  return ajax({
     type: `DELETE`,
     url: `/api/comments/${id}`,
   });

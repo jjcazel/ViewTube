@@ -20,7 +20,7 @@ const styles = [...cssFiles(stylesDir).filter(file => file !== applicationCSS), 
 // This browser test exercises the exact built React entry point, navigation,
 // forms, Redux updates and HTTP request shapes. Rails endpoints are stubbed
 // intentionally; Rails integration tests independently verify API/storage.
-const html = `<!doctype html><html><head><title>ViewTube fixture</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/assets/application.css">
+const html = `<!doctype html><html><head><meta charset="utf-8"><title>ViewTube fixture</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/assets/application.css">
 <script>
 for (const image of ["logoUrl", "uploadUrl", "playIconUrl", "thumbsDownUrl", "thumbsDownBlueUrl", "thumbsUpUrl", "thumbsUpBlueUrl", "hamburgerUrl", "magGlass", "magGlassDarker"]) {
   window[image] = "/placeholder.svg";
@@ -60,13 +60,13 @@ const video = {
 const detail = { video: { "1": video }, comments: {}, views: {} };
 const otherVideo = { ...video, id: 3, title: "Other clip", description: "Another test clip" };
 
-test("production entry point, hash navigation, search, sign-in, and signed-in actions", { timeout: 90_000 }, async (t) => {
+test("production entry point, path navigation, search, sign-in, and signed-in actions", { timeout: 90_000 }, async (t) => {
   const browser = await chromium.launch({
     headless: true,
     executablePath: process.env.CHROMIUM_EXECUTABLE || undefined
   });
   t.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   const apiRequests = [];
   page.setDefaultTimeout(15000);
@@ -89,7 +89,7 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
     const url = new URL(request.url());
     const verb = request.method();
     const endpoint = url.pathname;
-    if (endpoint === "/") return route.fulfill({ contentType: "text/html", body: url.searchParams.has("demo") ? html.replace("<script>", "<script>window.viewtubeReadOnlyDemo = true;") : html });
+    if (/^(\/|\/(?:signin|login|signup|search|upload)|\/videos\/\d+)$/.test(endpoint)) return route.fulfill({ contentType: "text/html", body: url.searchParams.has("demo") ? html.replace("<script>", "<script>window.viewtubeReadOnlyDemo = true;") : html });
     if (endpoint === "/assets/application.css") return route.fulfill({ contentType: "text/css", body: styles });
     if (endpoint === "/assets/bundle.js") return route.fulfill({ contentType: "application/javascript", body: bundle });
     if (endpoint === "/placeholder.svg") return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="black"/></svg>' });
@@ -147,30 +147,90 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
     return json({ error: "unexpected fixture request" }, 404);
   });
 
-  await page.goto("http://viewtube.test/#/");
+  // Old hash links (including a stray empty query) are replaced in place.
+  await page.goto("http://viewtube.test/?#/");
+  await page.waitForURL("http://viewtube.test/");
   await page.getByText("Sample clip", { exact: true }).waitFor();
   assert.equal(await page.getByText("Trending", { exact: true }).count(), 1);
+  // A sparse library features the real newest video; no duplicate or filler.
+  await page.getByText("Latest upload", { exact: true }).waitFor();
+  assert.equal(await page.locator(".featured-card").getByText("Other clip", { exact: true }).count(), 1);
+  assert.equal(await page.locator(".index-item").count(), 2);
+  const themeColor = selector => page.locator(selector).evaluate(node => getComputedStyle(node).backgroundColor);
+  const assertAccountCentered = async (selector, background, tall = false) => {
+    const geometry = await page.locator(selector).evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const account = document.querySelector(".account-page");
+      const pageBox = account.getBoundingClientRect();
+      return { width: innerWidth, height: innerHeight, top: box.top,
+        bottom: box.bottom, centerX: (box.left + box.right) / 2,
+        pageTop: pageBox.top, pageHeight: pageBox.height,
+        backgrounds: [document.documentElement, document.body, document.getElementById("root"), account]
+          .map(el => getComputedStyle(el).backgroundColor),
+        scrollWidth: document.documentElement.scrollWidth };
+    });
+    assert.equal(geometry.pageTop, 0, "Unexpected strip before the account page");
+    assert(geometry.pageHeight >= geometry.height - 1);
+    assert(geometry.backgrounds.every(color => color === background), "Mixed account backgrounds: " + JSON.stringify(geometry));
+    assert(geometry.scrollWidth <= geometry.width, "Account page overflows horizontally");
+    assert(Math.abs(geometry.centerX - geometry.width / 2) <= 2, "Form is not horizontally centered");
+    assert(geometry.top >= 0, "Top of account form is clipped");
+    if (tall) {
+      assert(geometry.pageHeight > geometry.height, "Expected tall form to scroll");
+      const next = page.getByRole("button", { name: "Next" });
+      await next.scrollIntoViewIfNeeded();
+      assert(await next.isVisible(), "Form submit must remain reachable");
+      await page.evaluate(() => window.scrollTo(0, 0));
+    } else {
+      assert(Math.abs((geometry.top + geometry.bottom) / 2 - geometry.height / 2) <= 3,
+        "Form is not vertically centered: " + JSON.stringify(geometry));
+    }
+  };
+  assert.equal(await themeColor(".navbar-container"), "rgb(15, 15, 15)");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  assert.equal(await themeColor(".navbar-container"), "rgb(255, 255, 255)");
+  assert.equal(await themeColor(".row-wrapper"), "rgb(255, 255, 255)");
+  await page.reload();
+  await page.getByRole("button", { name: "Switch to dark theme" }).waitFor();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  assert.equal(await themeColor(".navbar-container"), "rgb(15, 15, 15)");
+  const navigation = page.getByRole("button", { name: "Navigation" });
+  await navigation.click();
+  assert.equal(await navigation.getAttribute("aria-expanded"), "true");
+  assert.equal(await page.locator("#navigation-sidebar").evaluate(node => Math.round(node.getBoundingClientRect().width)), 220);
+  await navigation.click();
+  assert.equal(await navigation.getAttribute("aria-expanded"), "false");
 
   await page.getByPlaceholder("Search").fill("Sample");
   await page.locator("form.search-container .button-search").click();
-  await page.waitForURL("**/#/search?q=Sample");
+  await page.waitForURL("**/search?q=Sample");
   await page.getByText('Search Results for "Sample"').waitFor();
   await page.getByText("Sample clip", { exact: true }).waitFor();
   assert(apiRequests.some((r) => r.endpoint === "/api/videos" && r.search === "Sample"));
   assert.equal(await page.getByText("Other clip", { exact: true }).count(), 0);
+  await page.goBack();
+  await page.waitForURL("http://viewtube.test/");
+  await page.getByText("Trending", { exact: true }).waitFor();
+  await page.goForward();
+  await page.waitForURL("**/search?q=Sample");
+  await page.getByText('Search Results for "Sample"').waitFor();
+  // Direct reloads and legacy bookmarked search queries remain usable.
   await page.reload();
   await page.getByText('Search Results for "Sample"').waitFor();
+  await page.getByText("Sample clip", { exact: true }).waitFor();
+  await page.goto("http://viewtube.test/?keep=1#/search?q=Sample");
+  await page.waitForURL("**/search?q=Sample&keep=1");
   await page.getByText("Sample clip", { exact: true }).waitFor();
 
   // Search results must be independent of other fetched entities and of a slower earlier request.
   await page.getByPlaceholder("Search").fill("Other");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.waitForURL("**/#/search?q=Other");
+  await page.waitForURL("**/search?q=Other");
   await page.getByText('Search Results for "Other"').waitFor();
   await otherStarted;
   await page.getByPlaceholder("Search").fill("Sample");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.waitForURL("**/#/search?q=Sample");
+  await page.waitForURL("**/search?q=Sample");
   await page.getByText("Sample clip", { exact: true }).waitFor();
   const olderResponse = page.waitForResponse(response => new URL(response.url()).searchParams.get("search") === "Other");
   releaseOther();
@@ -183,39 +243,83 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.getByRole("link", { name: "ViewTube" }).click();
   await page.getByText("Other clip", { exact: true }).waitFor();
 
-  await page.goto("http://viewtube.test/#/videos/999");
+  await page.goto("http://viewtube.test/videos/999");
   await page.getByText("This video could not be loaded.").waitFor();
   await page.getByRole("link", { name: "Back to ViewTube" }).click();
   await page.getByText("Sample clip", { exact: true }).click();
-  await page.waitForURL("**/#/videos/1");
+  await page.waitForURL("**/videos/1");
   await page.getByText("A test clip").waitFor();
   assert.equal(await page.locator("video.video-big source").getAttribute("src"), "/sample.webm");
+  await page.reload();
+  await page.getByText("A test clip").waitFor();
+  assert.equal(new URL(page.url()).pathname, "/videos/1");
 
   // Guests can view videos without starting an authenticated API action.
   await page.locator("img.thumbs-gray").first().click();
-  await page.waitForURL("**/#/signin");
+  await page.waitForURL("**/signin");
   assert(!apiRequests.some((r) => r.verb === "POST" && /\/(likes|views)$/.test(r.endpoint)));
+  // Direct legacy password URL without email returns to the clean first step.
+  await page.goto("http://viewtube.test/?#/login");
+  await page.waitForURL("http://viewtube.test/signin");
+  await page.locator(".email-form").waitFor();
+  assert.equal(await themeColor(".email-form"), "rgb(33, 33, 33)");
+  await assertAccountCentered(".email-form", "rgb(15, 15, 15)");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  assert.equal(await themeColor(".email-form"), "rgb(244, 244, 244)");
+  await assertAccountCentered(".email-form", "rgb(255, 255, 255)");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await assertAccountCentered(".email-form", "rgb(255, 255, 255)");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await assertAccountCentered(".email-form", "rgb(15, 15, 15)");
   await page.getByPlaceholder("Email").fill("");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByText("Enter a valid email address.").waitFor();
-  await page.getByPlaceholder("Email").fill(user.email);
+  // Correct a mistyped email after reaching the password step. The Change
+  // email control is keyboard accessible and restores the original draft,
+  // while password and session errors never carry into the next attempt.
+  const wrongEmail = "wrong@example.test";
+  await page.getByPlaceholder("Email").fill(wrongEmail);
   await page.getByRole("button", { name: "Next" }).click();
-  await page.waitForURL("**/#/login");
-  await page.getByText(user.email, { exact: true }).waitFor();
+  await page.waitForURL("**/login");
+  await page.getByText(wrongEmail, { exact: true }).waitFor();
+  await assertAccountCentered(".email-form", "rgb(15, 15, 15)");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await assertAccountCentered(".email-form", "rgb(255, 255, 255)");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await assertAccountCentered(".email-form", "rgb(255, 255, 255)");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await assertAccountCentered(".email-form", "rgb(15, 15, 15)");
+  assert(!page.url().includes(wrongEmail));
 
   await page.getByPlaceholder("Password").fill("wrong-password");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByText("Incorrect password").waitFor();
-  assert(page.url().endsWith("#/login"));
+  assert(page.url().endsWith("/login"));
+  await page.getByRole("link", { name: "Change email", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/signin");
+  const emailField = page.getByPlaceholder("Email");
+  await emailField.waitFor();
+  assert.equal(await emailField.inputValue(), wrongEmail);
+  assert.equal(await emailField.evaluate(node => document.activeElement === node), true);
+  assert.equal(await page.getByText("Incorrect password").count(), 0);
+  assert(!JSON.stringify(await page.evaluate(() => history.state)).includes("wrong-password"));
+  await emailField.fill(user.email);
+  await emailField.press("Enter");
+  await page.waitForURL("http://viewtube.test/login");
+  assert(!page.url().includes(user.email));
+  await page.getByText(user.email, { exact: true }).waitFor();
+  assert.equal(await page.getByPlaceholder("Password").inputValue(), "");
+  assert.equal(await page.getByText("Incorrect password").count(), 0);
   await page.getByPlaceholder("Password").fill("test-password");
   await page.getByRole("button", { name: "Next" }).click();
-  await page.waitForURL("**/#/");
+  await page.waitForURL("**/");
   await page.getByText("Recommended", { exact: true }).waitFor();
   await page.locator(".user-email").getByText(user.email, { exact: true }).waitFor();
   assert(!JSON.stringify(await page.evaluate(() => history.state)).includes("test-password"));
 
   await page.getByText("Sample clip", { exact: true }).click();
-  await page.waitForURL("**/#/videos/1");
+  await page.waitForURL("**/videos/1");
   await page.getByText("A test clip").waitFor();
   await page.locator("img.thumbs-gray").first().click();
   await page.locator(".like-text").first().getByText("1", { exact: true }).waitFor();
@@ -228,8 +332,33 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.getByText("Browser smoke comment", { exact: true }).waitFor();
   assert(commented);
 
-  await page.locator('a[href="#/upload"]').first().click();
-  await page.waitForURL("**/#/upload");
+  // Upload is a real dialog: Escape/backdrop close it; a draft requires consent.
+  const uploadLink = page.getByRole("link", { name: "Upload a video", exact: true });
+  await uploadLink.click();
+  await page.waitForURL("**/upload");
+  const dialog = page.getByRole("dialog", { name: "Upload a video" });
+  await dialog.waitFor();
+  assert.equal(await themeColor(".upload-form-details"), "rgb(33, 33, 33)");
+  await page.keyboard.press("Escape");
+  await page.waitForURL("**/videos/1");
+  await uploadLink.click();
+  await dialog.waitFor();
+  await page.mouse.click(6, 90);
+  await page.waitForURL("**/videos/1");
+  await uploadLink.click();
+  await dialog.waitFor();
+  await page.getByPlaceholder("Title (required)").fill("A draft");
+  await page.getByRole("button", { name: "Close upload" }).click();
+  await page.getByText("Discard this upload draft?").waitFor();
+  await page.getByRole("button", { name: "KEEP EDITING" }).click();
+  assert.equal(await page.getByPlaceholder("Title (required)").inputValue(), "A draft");
+  await dialog.getByRole("button", { name: "CANCEL", exact: true }).click();
+  await page.getByRole("button", { name: "DISCARD DRAFT" }).click();
+  await page.waitForURL("**/videos/1");
+  assert.equal(uploadAttempts, 0);
+  await uploadLink.click();
+  await page.waitForURL("**/upload");
+  await dialog.waitFor();
   await page.locator("#file-upload").setInputFiles(path.join(root, "test/fixtures/files/viewtube-sample.webm"));
   await page.getByPlaceholder("Title (required)").fill("Browser upload");
   await page.getByPlaceholder("Description (required)").fill("Upload smoke");
@@ -237,25 +366,29 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.getByText("That file is too large.").waitFor();
   assert.equal(await page.getByPlaceholder("Title (required)").inputValue(), "Browser upload");
   await page.getByRole("button", { name: "SUBMIT", exact: true }).click();
-  await page.waitForURL("**/#/videos/2");
+  await page.waitForURL("**/videos/2");
   await page.getByText("Upload smoke", { exact: true }).waitFor();
   assert(uploaded);
 
   await page.locator(".signin-cont").click();
   await page.getByText("Sign out", { exact: true }).click();
-  await page.waitForURL("**/#/");
+  await page.waitForURL("**/");
   await page.getByText("Trending", { exact: true }).waitFor();
   assert(apiRequests.some((r) => r.verb === "DELETE" && r.endpoint === "/api/session"));
 
   // Navigate directly to the signup screen, ensuring it remains reachable.
-  await page.goto("http://viewtube.test/#/signup");
+  await page.goto("http://viewtube.test/signup");
   await page.getByText("Create your ViewTube Account", { exact: true }).waitFor();
+  await assertAccountCentered(".signup-form", "rgb(15, 15, 15)");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await assertAccountCentered(".signup-form", "rgb(255, 255, 255)");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await page.getByPlaceholder("First name").fill("Test");
   await page.getByPlaceholder("Last name").fill("Viewer");
   await page.getByPlaceholder("Your email address").fill(user.email);
   await page.getByPlaceholder("Password").fill("test-password");
   await page.getByRole("button", { name: "Next" }).click();
-  await page.waitForURL("**/#/");
+  await page.waitForURL("**/");
   await page.getByText("Recommended", { exact: true }).waitFor();
   assert(signedUp);
 
@@ -263,6 +396,10 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.setViewportSize({ width: 390, height: 844 });
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   assert(await fits(), "Home page overflows on mobile");
+  await page.getByRole("button", { name: "Navigation" }).click();
+  await page.locator("#navigation-drawer").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("#navigation-drawer").waitFor({ state: "detached" });
   await page.getByText("Sample clip", { exact: true }).click();
   await page.getByText("A test clip").waitFor();
   assert(await fits(), "Watch page overflows on mobile");
@@ -274,11 +411,16 @@ test("production entry point, hash navigation, search, sign-in, and signed-in ac
   await page.getByText("Sample clip", { exact: true }).click();
   await page.getByText("Comments are read-only in this demo.").waitFor();
   assert.equal(await page.getByRole("button", { name: "Like", exact: true }).isDisabled(), true);
-  assert.equal(await page.locator('a[href="#/signin"], a[href="#/upload"]').count(), 0);
+  assert.equal(await page.locator('a[href="/signin"], a[href="/upload"]').count(), 0);
   assert.equal(apiRequests.filter(r => r.verb !== "GET").length, writeCount);
   assert(await fits(), "Demo watch page overflows on mobile");
-  await page.goto("http://viewtube.test/#/signup");
+  await page.goto("http://viewtube.test/signup");
   await page.getByText("Create your ViewTube Account", { exact: true }).waitFor();
   assert(await fits(), "Signup page overflows on mobile");
+  await assertAccountCentered(".signup-form", "rgb(15, 15, 15)");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await assertAccountCentered(".signup-form", "rgb(255, 255, 255)");
+  await page.setViewportSize({ width: 320, height: 480 });
+  await assertAccountCentered(".signup-form", "rgb(255, 255, 255)", true);
   assert.deepEqual(errors, []);
 });

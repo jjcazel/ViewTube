@@ -1,10 +1,12 @@
+import ajax from "./ajax";
+
 export const fetchVideos = (search) => {
   const data = {};
   if (search && search.search !== "") {
     Object.assign(data, search);
   }
 
-  return $.ajax({
+  return ajax({
     method: "GET",
     url: "/api/videos",
     data,
@@ -12,13 +14,13 @@ export const fetchVideos = (search) => {
 };
 
 export const fetchVideo = (id) =>
-  $.ajax({
+  ajax({
     method: "GET",
     url: `/api/videos/${id}`,
   });
 
 export const addView = (id) => {
-  return $.ajax({
+  return ajax({
     method: "POST",
     url: `/api/videos/${id}/views`,
   });
@@ -30,7 +32,7 @@ export const addLikeOrDislike = (data) => {
     like: { is_dislike: data.isDislike },
   };
 
-  return $.ajax({
+  return ajax({
     method: "POST",
     url: `/api/videos/${id}/likes`,
     data: is_dislike,
@@ -38,7 +40,7 @@ export const addLikeOrDislike = (data) => {
 };
 
 export const createVideo = (data) => {
-  return $.ajax({
+  return ajax({
     method: "POST",
     url: `/api/videos`,
     data: data,

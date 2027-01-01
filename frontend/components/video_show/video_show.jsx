@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router";
 import RightSidebarContainer from "../video_show/right_sidebar_container";
 import GreetingContainer from "../greeting/greeting_container";
 import CommentFormContainer from "./comment_form_container";
@@ -8,7 +9,7 @@ class VideoShow extends React.Component {
   constructor(props) {
     super(props);
 
-    this.state = { status: "loading", reactionPending: false, reactionError: "" };
+    this.state = { status: "loading", loadedVideoId: null, mediaUrl: "", reactionError: "" };
     this.requestId = 0;
     this.ensureLoggedIn = this.ensureLoggedIn.bind(this);
     this.like = this.like.bind(this);
@@ -30,14 +31,22 @@ class VideoShow extends React.Component {
   loadVideo() {
     const requestId = ++this.requestId;
     const videoId = this.props.videoId;
-    this.setState({ status: "loading", reactionPending: false, reactionError: "" });
+    const isCurrent = () => requestId === this.requestId;
+    this.setState({ status: "loading", loadedVideoId: null, mediaUrl: "", reactionError: "" });
     window.scrollTo(0, 0);
-    this.props.fetchVideo(videoId).then(async () => {
-      if (requestId !== this.requestId) return;
-      if (this.props.currentUser && !window.viewtubeReadOnlyDemo) await this.props.addView(videoId).catch(() => {});
-      if (requestId === this.requestId) this.setState({ status: "ready" });
+    this.props.fetchVideo(videoId, isCurrent).then(action => {
+      if (!isCurrent()) return;
+      const mediaUrl = action.video[videoId]?.videoUrl;
+      if (!mediaUrl) throw new Error("Video response has no media URL");
+      // Capture this URL at navigation time. A reaction or background list
+      // response may contain another signed URL for the same attachment.
+      this.setState({ status: "ready", loadedVideoId: videoId, mediaUrl });
+      // Playback never waits on the optional view-count write.
+      if (this.props.currentUser && !window.viewtubeReadOnlyDemo) {
+        this.props.addView(videoId, isCurrent).catch(() => {});
+      }
     }).catch(() => {
-      if (requestId === this.requestId) this.setState({ status: "error" });
+      if (isCurrent()) this.setState({ status: "error", loadedVideoId: videoId });
     });
   }
 
@@ -50,17 +59,15 @@ class VideoShow extends React.Component {
     return true;
   }
 
-  reactToVideo(isDislike) {
-    if (this.state.reactionPending || !this.ensureLoggedIn()) return;
+  async reactToVideo(isDislike) {
+    if (this.props.video?.reactionPending || !this.ensureLoggedIn()) return;
     const requestId = this.requestId;
-    this.setState({ reactionPending: true, reactionError: "" });
-    this.props.addLikeOrDislike({ videoId: this.props.videoId, isDislike })
-      .catch(() => {
-        if (requestId === this.requestId) this.setState({ reactionError: "Could not save your reaction. Please try again." });
-      })
-      .finally(() => {
-        if (requestId === this.requestId) this.setState({ reactionPending: false });
-      });
+    this.setState({ reactionError: "" });
+    try {
+      await this.props.addLikeOrDislike({ videoId: this.props.videoId, isDislike });
+    } catch (_) {
+      if (requestId === this.requestId) this.setState({ reactionError: "Could not save your reaction. Please try again." });
+    }
   }
 
   like() { this.reactToVideo(false); }
@@ -70,14 +77,14 @@ class VideoShow extends React.Component {
     return (
       <div className="video-show-item-container">
         <video
-          key={video.videoUrl}
+          key={video.id}
           width="520"
           height="400"
           controls
           autoPlay
           className="video-big"
         >
-          <source src={video.videoUrl} />
+          <source src={this.state.mediaUrl} />
           Your browser does not support the video tag.
         </video>
       </div>
@@ -89,13 +96,13 @@ class VideoShow extends React.Component {
     let thumbsUp;
     let thumbsDown;
 
-    if (this.state.status !== "ready" || !video) {
+    if (this.state.status !== "ready" || this.state.loadedVideoId !== this.props.videoId || !video) {
       return (
         <>
           <GreetingContainer />
           <main className="route-status">
-            {this.state.status === "loading" ? <p role="status">Loading video…</p> : <p role="alert">This video could not be loaded.</p>}
-            <a href="#/">Back to ViewTube</a>
+            {this.state.status === "loading" || this.state.loadedVideoId !== this.props.videoId ? <p role="status">Loading video…</p> : <p role="alert">This video could not be loaded.</p>}
+            <Link to="/">Back to ViewTube</Link>
           </main>
         </>
       );
@@ -130,11 +137,11 @@ class VideoShow extends React.Component {
                     <p className="date">{video.created_at}</p>
                   </span>
                   <span className="like-shares-span">
-                    <button type="button" className="single-like-cont" onClick={this.like} aria-label="Like" aria-pressed={video.currentUserDislikes === "false"} disabled={this.state.reactionPending || window.viewtubeReadOnlyDemo}>
+                    <button type="button" className="single-like-cont" onClick={this.like} aria-label="Like" aria-pressed={video.currentUserDislikes === "false"} disabled={video.reactionPending || window.viewtubeReadOnlyDemo}>
                       <img className="thumbs-gray" src={thumbsUp} alt="" />
                       <span className="like-text">{video.likes}</span>
                     </button>
-                    <button type="button" className="single-like-cont" onClick={this.dislike} aria-label="Dislike" aria-pressed={video.currentUserDislikes === "true"} disabled={this.state.reactionPending || window.viewtubeReadOnlyDemo}>
+                    <button type="button" className="single-like-cont" onClick={this.dislike} aria-label="Dislike" aria-pressed={video.currentUserDislikes === "true"} disabled={video.reactionPending || window.viewtubeReadOnlyDemo}>
                       <img className="thumbs-gray" src={thumbsDown} alt="" />
                       <span className="like-text">{video.dislikes}</span>
                     </button>
