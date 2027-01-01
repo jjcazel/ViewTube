@@ -9,7 +9,28 @@ import en from "javascript-time-ago/locale/en";
 
 JavascriptTimeAgo.addDefaultLocale(en);
 
+// Old ViewTube links used /#/route. Upgrade only known application paths,
+// retaining bookmark queries and the router's existing navigation state.
+function normalizeLegacyUrl() {
+  const url = new URL(window.location.href);
+  const legacy = url.hash.slice(1);
+  const route = legacy.split("?")[0];
+  if (url.pathname === "/" && /^(\/|\/(?:signin|login|signup|search|upload)|\/videos\/\d+)$/.test(route)) {
+    const target = new URL(legacy, url.origin);
+    const routeKeys = new Set(target.searchParams.keys());
+    for (const [key, value] of url.searchParams) {
+      if (!routeKeys.has(key)) target.searchParams.append(key, value);
+    }
+    window.history.replaceState(window.history.state, "", target.pathname + target.search);
+  } else if (!url.search && url.href.split("#")[0].endsWith("?")) {
+    // HTML's empty form query can leave a literal question mark. Remove only
+    // the empty delimiter, leaving real query strings and anchors alone.
+    window.history.replaceState(window.history.state, "", url.pathname + url.hash);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  normalizeLegacyUrl();
   let store;
   if (window.currentUser) {
     const preloadedState = {

@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router";
 import RightSidebarContainer from "../video_show/right_sidebar_container";
 import GreetingContainer from "../greeting/greeting_container";
 import CommentFormContainer from "./comment_form_container";
@@ -101,7 +102,7 @@ class VideoShow extends React.Component {
           <GreetingContainer />
           <main className="route-status">
             {this.state.status === "loading" || this.state.loadedVideoId !== this.props.videoId ? <p role="status">Loading video…</p> : <p role="alert">This video could not be loaded.</p>}
-            <a href="#/">Back to ViewTube</a>
+            <Link to="/">Back to ViewTube</Link>
           </main>
         </>
       );

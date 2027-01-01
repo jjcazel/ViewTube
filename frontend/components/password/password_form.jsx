@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import {
   login,
   receiveErrors,
@@ -44,9 +44,6 @@ class PasswordForm extends React.Component {
 
   componentDidMount() {
     this.props.clearErrors();
-    if (!this.state.email) {
-      this.props.history.push("/signin");
-    }
   }
 
   componentWillUnmount() {
@@ -88,6 +85,7 @@ class PasswordForm extends React.Component {
   }
 
   render() {
+    if (!this.state.email) return <Navigate to="/signin" replace />;
     return (
       <div className="email-form">
         <form className="email-form-container" onSubmit={this.handleSubmit}>

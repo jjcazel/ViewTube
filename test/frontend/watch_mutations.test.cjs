@@ -26,7 +26,7 @@ const comment = { id: 10, video_id: 1, user_id: 1, body: "Existing comment", fir
 // Deferred: its public value is thenable, but has no native catch/finally.
 // This intentionally differs from the native Promise in the general smoke
 // fixture, which could not detect a jqXHR .finally() exception.
-const html = `<!doctype html><html><head><title>ViewTube watch mutation fixture</title>
+const html = `<!doctype html><html><head><meta charset="utf-8"><title>ViewTube watch mutation fixture</title>
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/assets/application.css">
 <script>
 window.currentUser = ${JSON.stringify(user)};
@@ -100,7 +100,7 @@ test("watch mutations preserve playback, scroll, route, and newer state with jqX
     const url = new URL(request.url());
     const verb = request.method();
     const endpoint = url.pathname;
-    if (endpoint === "/") {
+    if (/^(\/|\/(?:signin|login|signup|search|upload)|\/videos\/\d+)$/.test(endpoint)) {
       documentRequests++;
       return route.fulfill({ contentType: "text/html", body: html });
     }
@@ -172,7 +172,7 @@ test("watch mutations preserve playback, scroll, route, and newer state with jqX
   });
   page.on("pageerror", error => { errors.push(error.message); console.error(error.stack); });
 
-  await page.goto("http://viewtube.test/#/videos/1");
+  await page.goto("http://viewtube.test/videos/1");
   await viewGate.started;
   // A view-count write is pending; playback should not be blocked by it.
   const player = page.locator("video.video-big");
@@ -218,7 +218,7 @@ test("watch mutations preserve playback, scroll, route, and newer state with jqX
   await page.getByText("Existing comment", { exact: true }).waitFor({ state: "detached" });
   await page.getByText("1 Comments", { exact: true }).waitFor();
 
-  const before = await page.evaluate(() => ({ scroll: scrollY, hash: location.hash }));
+  const before = await page.evaluate(() => ({ scroll: scrollY, path: location.pathname + location.search + location.hash }));
   reactionGate.release();
   await page.locator(".like-text").first().getByText("1", { exact: true }).waitFor();
   assert.equal(await like.getAttribute("aria-pressed"), "true");
@@ -228,8 +228,8 @@ test("watch mutations preserve playback, scroll, route, and newer state with jqX
   assert.equal(await like.getAttribute("aria-pressed"), "true");
   assert.equal(await page.getByText("Existing comment", { exact: true }).count(), 0);
   assert.equal(await page.getByText("New comment", { exact: true }).count(), 1);
-  const after = await page.evaluate(() => ({ scroll: scrollY, hash: location.hash }));
-  assert.equal(after.hash, before.hash);
+  const after = await page.evaluate(() => ({ scroll: scrollY, path: location.pathname + location.search + location.hash }));
+  assert.equal(after.path, before.path);
   // Browser scroll anchoring can adjust for the removed error text, but never
   // jump to the top or perform a new navigation.
   assert(Math.abs(after.scroll - before.scroll) <= 1, "Mutation response changed scroll position");
@@ -261,9 +261,9 @@ test("watch mutations preserve playback, scroll, route, and newer state with jqX
   await post.click();
   await revisitCommentGate.started;
   await page.getByRole("link", { name: "ViewTube" }).click();
-  await page.waitForURL("**/#/");
-  await page.locator('a[href="#/videos/1"]').first().click();
-  await page.waitForURL("**/#/videos/1");
+  await page.waitForURL("**/");
+  await page.locator('a[href="/videos/1"]').first().click();
+  await page.waitForURL("**/videos/1");
   await revisitDetailGate.started;
   revisitReactionGate.release();
   revisitCommentGate.release();

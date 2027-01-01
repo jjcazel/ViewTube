@@ -3,26 +3,26 @@ import ajax from "./ajax";
 export const signup = (user) =>
   ajax({
     method: "POST",
-    url: "api/users",
+    url: "/api/users",
     data: { user },
   });
 
 export const acct_validation = (identifier) =>
   ajax({
     method: "GET",
-    url: "api/identifier",
+    url: "/api/identifier",
     data: { identifier },
   });
 
 export const login = (user) =>
   ajax({
     method: "POST",
-    url: "api/session",
+    url: "/api/session",
     data: { user },
   });
 
 export const logout = () =>
   ajax({
     method: "DELETE",
-    url: "api/session",
+    url: "/api/session",
   });
