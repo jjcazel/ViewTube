@@ -35,18 +35,26 @@ export const acct_validation = (id) => (dispatch) => {
 
 export const login = (user) => (dispatch) => {
   return APIUtil.login(user).then(
-    (user) => dispatch(receiveCurrentUser(user)),
+    (user) => {
+      dispatch(receiveCurrentUser(user));
+      return true;
+    },
     (error) => {
-      dispatch(receiveErrors(error.responseJSON[0]));
+      dispatch(receiveErrors(error.responseJSON?.[0] || "Could not sign in."));
+      return false;
     }
   );
 };
 
 export const signup = (formUser) => (dispatch) => {
   return APIUtil.signup(formUser).then(
-    (user) => dispatch(receiveCurrentUser(user)),
+    (user) => {
+      dispatch(receiveCurrentUser(user));
+      return true;
+    },
     (errors) => {
-      dispatch(receiveErrors(Object.values(errors.responseJSON)));
+      dispatch(receiveErrors(Object.values(errors.responseJSON || ["Could not create account."])));
+      return false;
     }
   );
 };

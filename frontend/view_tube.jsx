@@ -1,5 +1,5 @@
 import React from "react";
-import ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import { signup, login, logout } from "./actions/session_actions";
 import configureStore from "./store/store";
 import Root from "./components/root";
@@ -7,7 +7,7 @@ import { fetchUsers } from "./actions/users_actions";
 import JavascriptTimeAgo from "javascript-time-ago";
 import en from "javascript-time-ago/locale/en";
 
-JavascriptTimeAgo.locale(en);
+JavascriptTimeAgo.addDefaultLocale(en);
 
 document.addEventListener("DOMContentLoaded", () => {
   let store;
@@ -25,12 +25,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const root = document.getElementById("root");
-  ReactDOM.render(<Root store={store} />, root);
+  createRoot(root).render(<Root store={store} />);
 
-  window.signup = signup;
-  window.login = login;
-  window.logout = logout;
-  window.dispatch = store.dispatch;
-  window.getState = store.getState;
-  window.fetchUsers = fetchUsers;
+  if (process.env.NODE_ENV === "development") {
+    window.signup = signup;
+    window.login = login;
+    window.logout = logout;
+    window.dispatch = store.dispatch;
+    window.getState = store.getState;
+    window.fetchUsers = fetchUsers;
+  }
 });

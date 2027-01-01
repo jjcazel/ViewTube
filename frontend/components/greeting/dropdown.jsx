@@ -1,7 +1,5 @@
 import React from "react";
-import { withRouter } from "react-router";
-import { faLinkedinIn } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { withRouter } from "../../util/route_util";
 
 class Dropdown extends React.Component {
   constructor(props) {
@@ -63,40 +61,43 @@ class Dropdown extends React.Component {
               </div>
               <div className="drop-bottom">
                 <li className="signout">
-                  <i class="fab fa-linkedin"></i>
+                  <i className="fab fa-linkedin"></i>
                   <a
                     className="linked"
                     target="_blank"
+                    rel="noopener noreferrer"
                     href="https://www.linkedin.com/in/jared-cazel-ab84a695/"
-                    onClick="https://www.linkedin.com/in/jared-cazel-ab84a695/"
+
                   >
                     Jared's LinkedIn
                   </a>
                 </li>
                 <li className="signout">
-                  <i class="fab fa-github-square"></i>
+                  <i className="fab fa-github-square"></i>
                   <a
                     className="git"
                     target="_blank"
+                    rel="noopener noreferrer"
                     href="https://github.com/jjcazel"
-                    onClick="https://github.com/jjcazel"
+
                   >
                     Jared's GitHub
                   </a>
                 </li>
                 <li className="signout">
-                  <i class="fas fa-folder-open"></i>
+                  <i className="fas fa-folder-open"></i>
                   <a
                     className="folder"
                     target="_blank"
+                    rel="noopener noreferrer"
                     href="https://jaredcazel.com"
-                    onClick="https://jaredcazel.com"
+
                   >
                     Jared's Site
                   </a>
                 </li>
                 <li className="signout" onClick={this.logout}>
-                  <i class="fas fa-sign-out-alt"></i>
+                  <i className="fas fa-sign-out-alt"></i>
                   <strong className="git">Sign out</strong>
                 </li>
               </div>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 import { faExclamationCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -27,8 +27,9 @@ class SignUp extends React.Component {
   handleSubmit(e) {
     e.preventDefault();
     const user = Object.assign({}, this.state);
-    this.props.processForm(user).then(() => this.props.history.push("/")),
-      (errors) => this.props.receiveErrors(errors);
+    this.props.processForm(user).then((success) => {
+      if (success) this.props.history.push("/");
+    });
   }
 
   renderErrors() {
