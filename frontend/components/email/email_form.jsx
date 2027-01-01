@@ -54,14 +54,11 @@ class EmailForm extends React.Component {
     e.preventDefault();
     this.props.action(this.state).then(({ identifier }) => {
       if (identifier) {
-        this.props.history.push({
-          pathname: "/login",
-          state: this.state.identifier,
-        });
+        this.props.history.push({ pathname: "/login", state: this.state.identifier.trim() });
       } else {
-        this.props.receiveErrors(["Couldn't find your Viewtube Account"]);
+        this.props.receiveErrors(["Enter a valid email address."]);
       }
-    });
+    }).catch(() => this.props.receiveErrors(["Could not continue. Please try again."]));
   }
 
   handleEnterPress(e) {
@@ -73,7 +70,7 @@ class EmailForm extends React.Component {
 
   renderErrors() {
     return (
-      <ul>
+      <ul role="alert">
         {this.props.errors.map((error, i) => (
           <li className="error" key={`error-${i}`}>
             <div className="error">
@@ -102,7 +99,9 @@ class EmailForm extends React.Component {
               <input
                 className="input-field-email"
                 onKeyDown={this.handleEnterPress}
-                type="text"
+                type="email"
+                aria-label="Email"
+                autoComplete="email"
                 placeholder="Email"
                 value={this.state.identifier}
                 onChange={this.update}
@@ -111,7 +110,7 @@ class EmailForm extends React.Component {
 
             {this.renderErrors()}
             <span className="plain-text">
-              Forgot email? Maybe just create another one...{" "}
+              Use your ViewTube email address to continue.{" "}
             </span>
 
             <span className="span-buttons">

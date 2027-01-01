@@ -33,41 +33,10 @@ class SignUp extends React.Component {
   }
 
   renderErrors() {
-    let fNameError = "";
     return (
-      <ul>
+      <ul role="alert">
         {this.props.errors.map((error, i) => (
-          <li className="error" key={`error-${i}`}>
-            <div className="error-signup">
-              <ul>
-                <div className="error-list">
-                  {/* <FontAwesomeIcon
-                    icon={faExclamationCircle}/> */}
-                  <li className="err-message">{error[error.length - 5]}</li>
-                </div>
-                <div className="error-list">
-                  {/* <FontAwesomeIcon
-                    icon={faExclamationCircle}/> */}
-                  <li className="err-message">{error[error.length - 4]}</li>
-                </div>
-                <div className="error-list">
-                  {/* <FontAwesomeIcon
-                    icon={faExclamationCircle}/> */}
-                  <li className="err-message">{error[error.length - 3]}</li>
-                </div>
-                <div className="error-list">
-                  {/* <FontAwesomeIcon
-                    icon={faExclamationCircle}/> */}
-                  <li className="err-message">{error[error.length - 2]}</li>
-                </div>
-                <div className="error-list">
-                  {/* <FontAwesomeIcon
-                    icon={faExclamationCircle}/> */}
-                  <li className="err-message">{error[error.length - 1]}</li>
-                </div>
-              </ul>
-            </div>
-          </li>
+          <li className="error" key={i}>{error}</li>
         ))}
       </ul>
     );
@@ -88,7 +57,7 @@ class SignUp extends React.Component {
           <div className="name-container">
             <input
               type="text"
-              placeholder="First name"
+              aria-label="First name" autoComplete="given-name" placeholder="First name"
               value={this.state.first_name}
               onChange={this.update("first_name")}
               className="fname-input"
@@ -96,7 +65,7 @@ class SignUp extends React.Component {
 
             <input
               type="text"
-              placeholder="Last name"
+              aria-label="Last name" autoComplete="family-name" placeholder="Last name"
               value={this.state.last_name}
               onChange={this.update("last_name")}
               className="signup-input"
@@ -105,8 +74,8 @@ class SignUp extends React.Component {
 
           <label>
             <input
-              type="text"
-              placeholder="Your email address"
+              type="email"
+              aria-label="Your email address" autoComplete="email" placeholder="Your email address"
               value={this.state.email}
               onChange={this.update("email")}
               className="signup-input-2"
@@ -117,7 +86,7 @@ class SignUp extends React.Component {
           <label>
             <input
               type="password"
-              placeholder="Password"
+              aria-label="Password" autoComplete="new-password" placeholder="Password"
               value={this.state.password}
               onChange={this.update("password")}
               className="signup-input-2"

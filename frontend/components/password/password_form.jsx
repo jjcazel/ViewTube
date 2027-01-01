@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router";
 import {
   login,
   receiveErrors,
@@ -68,7 +69,7 @@ class PasswordForm extends React.Component {
 
   renderErrors() {
     return (
-      <ul>
+      <ul role="alert">
         {this.props.errors.map((error, i) => (
           <li className="error" key={`error-${i}`}>
             <div className="error">
@@ -100,6 +101,8 @@ class PasswordForm extends React.Component {
               className="input-field-email"
               onKeyDown={this.handleEnterPress}
               type="password"
+              aria-label="Password"
+              autoComplete="current-password"
               placeholder="Password"
               value={this.state.password}
               onChange={this.update}
@@ -109,7 +112,7 @@ class PasswordForm extends React.Component {
           {this.renderErrors()}
 
           <span className="span-buttons">
-            <div className="plain-text">Forgot Password?</div>
+            <Link className="create-link" to="/signin">Use another email</Link>
             <input className="next" type="submit" value="Next" />
           </span>
         </form>
