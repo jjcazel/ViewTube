@@ -3,17 +3,20 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Exactly one demo mode must be explicitly enabled.
-if [[ "${VIEWTUBE_READ_ONLY_DEMO:-0}" == "${VIEWTUBE_RESTRICTED_DEMO:-0}" ]] ||    [[ "${VIEWTUBE_READ_ONLY_DEMO:-0}" != 1 && "${VIEWTUBE_RESTRICTED_DEMO:-0}" != 1 ]]; then
+if [[ "${VIEWTUBE_READ_ONLY_DEMO:-0}" == "${VIEWTUBE_RESTRICTED_DEMO:-0}" ]] || \
+   [[ "${VIEWTUBE_READ_ONLY_DEMO:-0}" != 1 && "${VIEWTUBE_RESTRICTED_DEMO:-0}" != 1 ]]; then
   echo "Set exactly one demo mode: VIEWTUBE_READ_ONLY_DEMO=1 or VIEWTUBE_RESTRICTED_DEMO=1." >&2
   exit 1
 fi
 if [[ "${VIEWTUBE_RESTRICTED_DEMO:-0}" == 1 ]]; then
-  : "${VIEWTUBE_DEMO_TESTER_PASSWORD:?Set a private tester password}"
-  : "${VIEWTUBE_STORAGE_ENDPOINT:?Set Neon storage endpoint}"
-  : "${VIEWTUBE_STORAGE_BUCKET:?Set dedicated private storage bucket}"
-  : "${VIEWTUBE_STORAGE_REGION:?Set storage region}"
-  : "${VIEWTUBE_STORAGE_ACCESS_KEY_ID:?Set scoped storage access key}"
-  : "${VIEWTUBE_STORAGE_SECRET_ACCESS_KEY:?Set scoped storage secret}"
+  for name in VIEWTUBE_DEMO_TESTER_PASSWORD VIEWTUBE_STORAGE_ENDPOINT \
+    VIEWTUBE_STORAGE_BUCKET VIEWTUBE_STORAGE_REGION \
+    VIEWTUBE_STORAGE_ACCESS_KEY_ID VIEWTUBE_STORAGE_SECRET_ACCESS_KEY; do
+    if [[ -z "${!name:-}" ]]; then
+      echo "Missing required environment variable: $name" >&2
+      exit 1
+    fi
+  done
 fi
 : "${DATABASE_URL:?Set the dedicated demo PostgreSQL connection URL}"
 : "${SECRET_KEY_BASE:?Set a strong, stable production secret}"
