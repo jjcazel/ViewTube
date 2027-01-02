@@ -95,7 +95,9 @@ class Api::VideosController < ApplicationController
   rescue ActiveRecord::RecordInvalid => error
     remove_failed_demo_blob(blob)
     render json: error.record.errors.full_messages, status: 422
-  rescue Aws::S3::Errors::ServiceError, Seahorse::Client::NetworkingError, ActiveStorage::IntegrityError
+  rescue Aws::S3::Errors::ServiceError, Seahorse::Client::NetworkingError, ActiveStorage::IntegrityError => error
+    # Log the exception type, not its potentially sensitive message or URL.
+    Rails.logger.warn("Demo storage upload failed: #{error.class.name}")
     remove_failed_demo_blob(blob)
     render json: ['Video storage is temporarily unavailable. Please try again.'], status: :service_unavailable
   end
@@ -104,9 +106,9 @@ class Api::VideosController < ApplicationController
     return unless blob && !ActiveStorage::Blob.exists?(key: blob.key)
 
     blob.service.delete(blob.key)
-  rescue StandardError
+  rescue StandardError => error
     # Never report credentials or signed URLs in failure messages.
-    Rails.logger.warn("Could not remove a failed demo upload")
+    Rails.logger.warn("Could not remove a failed demo upload: #{error.class.name}")
   end
 
   def save_upload(upload, content_type)

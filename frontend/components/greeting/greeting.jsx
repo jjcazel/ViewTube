@@ -89,8 +89,8 @@ class Greeting extends React.Component {
             {currentUser ? <DropdownContainer /> : <Link className="signin" to="/signin">SIGN IN</Link>}
           </>}
         </section>
-        {window.viewtubeRestrictedDemo && <p className="demo-note">Public video demo · Sign in with authorized test credentials to upload or interact.</p>}
-        {window.viewtubeReadOnlyDemo && <p className="demo-note">Portfolio demo · Browse and watch sample videos. Uploads, sign-in and comments are local-only.</p>}
+        {window.viewtubeRestrictedDemo && <p className="demo-note">{currentUser ? "Tester mode · 20 uploads max, 25 MB each." : "Public demo · Uploads require a tester account."}</p>}
+        {window.viewtubeReadOnlyDemo && <p className="demo-note">Portfolio demo · Browse and watch; sign-in disabled.</p>}
         {!inline && this.state.menuOpen && <>
           <div className="nav-drawer-overlay" aria-hidden="true" onClick={() => this.closeDrawer()} />
           <div className="nav-drawer"><SidebarContainer expanded drawer onNavigate={() => this.closeDrawer(false)} /></div>

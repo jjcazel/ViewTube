@@ -31,7 +31,7 @@ function AppRoutes() {
   const background = isUpload ? location.state?.background || "/" : location;
 
   return (
-    <div className={window.viewtubeReadOnlyDemo ? "read-only-demo" : ""}>
+    <div className={(window.viewtubeReadOnlyDemo || window.viewtubeRestrictedDemo) ? "demo-layout" : ""}>
       <Routes location={background}>
         <Route path="/" element={<><GreetingContainer /><VideoIndexContainer /></>} />
         <Route path="/search" element={<><GreetingContainer /><VideoSearchIndexContainer /></>} />

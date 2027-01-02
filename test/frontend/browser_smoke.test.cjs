@@ -89,7 +89,7 @@ test("production entry point, path navigation, search, sign-in, and signed-in ac
     const url = new URL(request.url());
     const verb = request.method();
     const endpoint = url.pathname;
-    if (/^(\/|\/(?:signin|login|signup|search|upload)|\/videos\/\d+)$/.test(endpoint)) return route.fulfill({ contentType: "text/html", body: url.searchParams.has("demo") ? html.replace("<script>", "<script>window.viewtubeReadOnlyDemo = true;") : html });
+    if (/^(\/|\/(?:signin|login|signup|search|upload)|\/videos\/\d+)$/.test(endpoint)) return route.fulfill({ contentType: "text/html", body: url.searchParams.has("demo") ? html.replace("<script>", "<script>window.viewtubeReadOnlyDemo = true;") : url.searchParams.has("restricted") ? html.replace("<script>", "<script>window.viewtubeRestrictedDemo = true;") : html });
     if (endpoint === "/assets/application.css") return route.fulfill({ contentType: "text/css", body: styles });
     if (endpoint === "/assets/bundle.js") return route.fulfill({ contentType: "application/javascript", body: bundle });
     if (endpoint === "/placeholder.svg") return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="black"/></svg>' });
@@ -422,5 +422,26 @@ test("production entry point, path navigation, search, sign-in, and signed-in ac
   await assertAccountCentered(".signup-form", "rgb(255, 255, 255)");
   await page.setViewportSize({ width: 320, height: 480 });
   await assertAccountCentered(".signup-form", "rgb(255, 255, 255)", true);
+  // Both demo modes reserve the banner space in the actual app layout.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("http://viewtube.test/?restricted=1");
+  await page.getByText("Public demo", { exact: false }).waitFor();
+  await page.getByText("Sample clip", { exact: true }).waitFor();
+  const layout = () => page.evaluate(() => ({
+    bannerBottom: document.querySelector(".demo-note").getBoundingClientRect().bottom,
+    titleTop: document.querySelector(".title-splash").getBoundingClientRect().top,
+    navTop: document.querySelector(".side-bar-links .side-bar-link-box")?.getBoundingClientRect().top
+  }));
+  let positions = await layout();
+  assert(positions.titleTop >= positions.bannerBottom, "Restricted demo banner overlaps heading");
+  assert(positions.navTop >= positions.bannerBottom, "Restricted demo banner overlaps first sidebar icon");
+  await page.setViewportSize({ width: 320, height: 480 });
+  positions = await layout();
+  assert(positions.titleTop >= positions.bannerBottom, "Restricted mobile banner overlaps heading");
+  await page.getByRole("button", { name: "Navigation" }).click();
+  await page.locator("#navigation-drawer").waitFor();
+  positions = await layout();
+  assert(positions.navTop >= positions.bannerBottom, "Restricted mobile banner overlaps drawer");
+  assert(await fits(), "Restricted mobile page overflows");
   assert.deepEqual(errors, []);
 });
