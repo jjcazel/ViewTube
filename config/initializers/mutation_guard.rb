@@ -19,9 +19,12 @@ class ViewTubeMutationGuard
       # Allow a small margin for multipart metadata, but reject oversized known
       # body lengths before Rails parses the request. The controller separately
       # enforces the actual file-size limit after parsing.
+      restricted = ENV['VIEWTUBE_RESTRICTED_DEMO'] == '1'
+      max_request = restricted ? 27.megabytes : MAX_UPLOAD_REQUEST_BYTES
       if env['REQUEST_METHOD'] == 'POST' && env['PATH_INFO'].match?(%r{\A/api/videos(?:\.json)?/?\z}) &&
-         env['CONTENT_LENGTH'].to_i > MAX_UPLOAD_REQUEST_BYTES
-        return error(413, 'Choose a video no larger than 100 MB.')
+         env['CONTENT_LENGTH'].to_i > max_request
+        limit = restricted ? 25 : 100
+        return error(413, "Choose a video no larger than #{limit} MB.")
       end
     end
     @app.call(env)

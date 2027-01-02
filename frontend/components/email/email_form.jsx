@@ -114,13 +114,13 @@ class EmailForm extends React.Component {
 
             {this.renderErrors()}
             <span className="plain-text">
-              Use your ViewTube email address to continue.{" "}
+              {window.viewtubeRestrictedDemo ? "Use the test credentials provided by the owner." : "Use your ViewTube email address to continue."}{" "}
             </span>
 
             <span className="span-buttons">
-              <Link className="create-link" to="/signup">
+              {!window.viewtubeRestrictedDemo && <Link className="create-link" to="/signup">
                 Create account
-              </Link>
+              </Link>}
               <input className="next" type="submit" value="Next" />
             </span>
           </div>

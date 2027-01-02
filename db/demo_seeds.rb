@@ -3,12 +3,22 @@
 require "digest/md5"
 require "stringio"
 
-unless Rails.env.production? && ENV["VIEWTUBE_READ_ONLY_DEMO"] == "1"
-  abort("Demo seeding requires production read-only demo mode.")
+restricted = DemoPolicy.restricted?
+read_only = ENV["VIEWTUBE_READ_ONLY_DEMO"] == "1"
+unless Rails.env.production? && (restricted ^ read_only)
+  abort("Demo seeding requires exactly one production demo mode.")
 end
-unless ActiveStorage::Blob.service.is_a?(ActiveStorage::Service::DiskService) &&
-       ActiveStorage::Blob.service.name.to_s == "local"
-  abort("Demo seeding requires local Disk Active Storage; it never writes to AWS.")
+unless ActiveStorage::Blob.services.fetch(:local).is_a?(ActiveStorage::Service::DiskService)
+  abort("Sample seeding requires local Disk Active Storage.")
+end
+if restricted
+  tester_password = ENV.fetch("VIEWTUBE_DEMO_TESTER_PASSWORD")
+  unless tester_password.bytesize.between?(20, 72) && !tester_password.include?("\0")
+    abort("Set a strong private tester password (20–72 bytes).")
+  end
+  unless ActiveStorage::Blob.service.name.to_s == "neon_demo"
+    abort("Restricted demo requires the durable Neon storage service.")
+  end
 end
 
 email = "viewtube-sample@example.test"
@@ -24,21 +34,31 @@ Video.transaction do
   # across instances without touching any application rows on later starts.
   ActiveRecord::Base.connection.execute("SELECT pg_advisory_xact_lock(68457272)")
 
-  if User.where.not(email: email).exists? || Video.where.not(title: title).exists? ||
-     Video.count > 1 || Comment.exists? || Like.exists? || View.exists?
-    raise "Refusing to seed a non-demo database. Use a new dedicated database."
-  end
-
   creator = User.find_by(email: email)
   video = Video.find_by(title: title)
+  tester = restricted ? User.find_by(email: DemoPolicy::TESTER_EMAIL) : nil
+  if restricted
+    unexpected_users = User.where.not(email: [email, DemoPolicy::TESTER_EMAIL]).exists?
+    unexpected_videos = Video.where.not(id: [video&.id].compact).where.not(creator_id: [tester&.id].compact).exists?
+    unexpected_interactions = Comment.where.not(user_id: [tester&.id].compact).exists? ||
+      Like.where.not(creator_id: [tester&.id].compact).exists? ||
+      View.where.not(user_id: [tester&.id].compact).exists?
+    if unexpected_users || unexpected_videos || unexpected_interactions ||
+       (tester && [tester.first_name, tester.last_name] != ["ViewTube", "Tester"])
+      raise "Refusing to seed a non-demo database. Use a new dedicated database."
+    end
+  elsif User.where.not(email: email).exists? || Video.where.not(title: title).exists? ||
+        Video.count > 1 || Comment.exists? || Like.exists? || View.exists?
+    raise "Refusing to seed a non-demo database. Use a new dedicated database."
+  end
   if creator && [creator.first_name, creator.last_name] != ["ViewTube", "Sample"]
     raise "Existing user does not match the reserved demo account."
   end
 
   if video
     unless creator && video.creator_id == creator.id && video.description == description &&
-           video.video.attached? && ActiveStorage::Attachment.count == 1 &&
-           ActiveStorage::Blob.count == 1
+           video.video.attached? &&
+           (restricted || (ActiveStorage::Attachment.count == 1 && ActiveStorage::Blob.count == 1))
       raise "Existing records do not match the synthetic demo catalog."
     end
     blob = video.video.blob
@@ -71,6 +91,15 @@ Video.transaction do
     raise "Existing demo file differs from the bundled fixture." unless blob.download == bytes
   else
     blob.service.upload(blob.key, StringIO.new(bytes), checksum: checksum)
+  end
+
+  if restricted
+    tester ||= User.new(email: DemoPolicy::TESTER_EMAIL, first_name: "ViewTube", last_name: "Tester")
+    unless tester.persisted? && tester.is_password?(tester_password)
+      # Rotating the env value invalidates the previous shared login.
+      tester.password = tester_password
+      tester.reset_session_token!
+    end
   end
 end
 

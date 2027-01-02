@@ -89,6 +89,7 @@ class Greeting extends React.Component {
             {currentUser ? <DropdownContainer /> : <Link className="signin" to="/signin">SIGN IN</Link>}
           </>}
         </section>
+        {window.viewtubeRestrictedDemo && <p className="demo-note">Public video demo · Sign in with authorized test credentials to upload or interact.</p>}
         {window.viewtubeReadOnlyDemo && <p className="demo-note">Portfolio demo · Browse and watch sample videos. Uploads, sign-in and comments are local-only.</p>}
         {!inline && this.state.menuOpen && <>
           <div className="nav-drawer-overlay" aria-hidden="true" onClick={() => this.closeDrawer()} />

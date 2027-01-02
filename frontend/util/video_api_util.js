@@ -48,3 +48,5 @@ export const createVideo = (data) => {
     processData: false,
   });
 };
+
+export const deleteVideo = (id) => ajax({ method: "DELETE", url: `/api/videos/${id}` });

@@ -1,5 +1,7 @@
 class Api::ViewsController < ApplicationController
   def create
+    return unless !DemoPolicy.restricted? || authorized_user?
+
     @video = Video.find(params[:video_id])
     return render json: ['Video not found.'], status: :not_found unless @video.video.attached?
 

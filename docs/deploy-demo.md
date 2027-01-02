@@ -64,3 +64,42 @@ cold starts still need the approved post-deployment check.
 
 A short local recording and screenshots of the original interactive flows are
 also a valid no-cost alternative to a live demo.
+
+
+### Restricted interactive demo (optional, still Free)
+
+Keep the same dedicated Render and Neon Free project with no payment method.
+Provision a **private** bucket in this project's production branch using
+[Neon Object Storage](https://neon.com/docs/storage/overview), and create a
+branch-scoped credential with only storage:read and storage:write. Do not use a
+general Neon API key or personal AWS credentials. Set the following **private
+Render environment variables** (never in source, logs, or browser scripts):
+
+- `VIEWTUBE_READ_ONLY_DEMO=0`, `VIEWTUBE_RESTRICTED_DEMO=1`
+- `VIEWTUBE_STORAGE_ENDPOINT`, `VIEWTUBE_STORAGE_BUCKET`, `VIEWTUBE_STORAGE_REGION`
+- `VIEWTUBE_STORAGE_ACCESS_KEY_ID`, `VIEWTUBE_STORAGE_SECRET_ACCESS_KEY`
+- `VIEWTUBE_DEMO_TESTER_PASSWORD`: a unique random 20–72-byte password. The
+  reserved tester email is `viewtube-tester@example.test`. Share credentials
+  privately only with trusted testers. Public signup is disabled. A new login
+  invalidates previous sessions for that account (original session behavior).
+
+The startup script preserves the existing sample clip and restores its local
+bytes after idle/redeploy. Tester uploads use the existing Rails Active Storage
+S3 adapter pointed at the Neon private endpoint. Signed GET URLs permit public
+video playback without exposing the storage secret. Uploads, likes, comments,
+view counts and owner deletions require the reserved tester. Limits: 25 MiB per
+video, 20 tester videos (500 MiB active uploads), 10 upload attempts per hour,
+100 active comments, and per-IP login throttling. Rate limits use the Rails
+cache and reset when its process/cache resets. All uploaded clips are visible
+publicly; never upload private or unlicensed material.
+
+The provider's 5 GB free object storage and 5 GB monthly egress are separate
+limits (egress is shared with the database); upload caps do not prevent public
+playback from consuming network allowance. No automatic upgrades or payment
+method. Check provider usage after deployment. Test sign-in/out and denied
+registration/anonymous writes, upload/play/delete with the tester, and
+playback of an uploaded test clip after a restart. Do not publish credentials
+or enable open signup or public uploads. To return to read-only, disable the
+restricted flag and restore the previous read-only deployment with its original
+dedicated catalog/database; the strict read-only seed intentionally refuses
+unexpected tester records, so do not delete user data to force rollback.

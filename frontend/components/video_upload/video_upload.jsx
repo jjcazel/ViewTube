@@ -35,9 +35,10 @@ class VideoUpload extends React.Component {
   handleFile = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (!/\.(mp4|webm|mov)$/i.test(file.name) || file.size > 100 * 1024 * 1024) {
+    const maxMB = window.viewtubeRestrictedDemo ? 25 : 100;
+    if (!/\.(mp4|webm|mov)$/i.test(file.name) || file.size > maxMB * 1024 * 1024) {
       e.target.value = "";
-      this.setState({ video: null, errors: ["Choose an MP4, WebM or MOV video under 100 MB."] });
+      this.setState({ video: null, errors: [`Choose an MP4, WebM or MOV video up to ${maxMB} MB.`] });
       return;
     }
     this.setState(state => ({ video: file, title: state.title || file.name.replace(/\.[^.]+$/, ""), errors: [] }));
@@ -79,7 +80,7 @@ class VideoUpload extends React.Component {
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
             </button>
           </div>
-          <p className="upload-help">Share a video from your device. MP4, WebM or MOV · up to 100 MB.</p>
+          <p className="upload-help">Share a video from your device. MP4, WebM or MOV · up to {window.viewtubeRestrictedDemo ? 25 : 100} MB. {window.viewtubeRestrictedDemo && "Demo library: 20 uploads maximum. Upload only material you may share publicly."}</p>
           <form id="upload" className="post-file-form" onSubmit={this.submit}>
             <input ref={this.fileInput} id="file-upload" type="file" accept="video/mp4,video/webm,video/quicktime,.mov" onChange={this.handleFile} className="choose-file-upload" disabled={loading} />
             <label htmlFor="file-upload" className="custom-file-upload">{video ? "CHANGE FILE" : "SELECT FILE"}</label>
