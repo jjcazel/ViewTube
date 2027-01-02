@@ -38,6 +38,14 @@ async function run() {
   assert.ok(video.videoUrl);
   assert.equal((await request(`/api/videos/${video.id}`)).status, 200);
 
+  // BrowserRouter deep links must serve the production app shell on refresh.
+  for (const route of ["/search?q=sample", `/videos/${video.id}`, "/signin", "/login", "/signup", "/upload"]) {
+    const shell = await request(route);
+    assert.equal(shell.status, 200, `${route} should serve the app shell`);
+    assert.match(await shell.text(), /window\.viewtubeReadOnlyDemo\s*=\s*true/);
+  }
+  assert.equal((await request("/unknown-viewtube-route")).status, 404);
+
   let playback = await request(video.videoUrl);
   if (playback.status >= 300 && playback.status < 400) {
     assert.ok(playback.headers.get("location"), "Expected signed media redirect");

@@ -42,10 +42,17 @@ jobs:
           PORT: 3000
         run: |
           bin/setup
+          # Simulate a stale ignored bundle left behind after git pull.
+          printf '%s\n' '/* STALE_BUNDLE_SENTINEL */' > app/assets/javascripts/bundle.js
           bin/dev > /tmp/viewtube-local.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
           curl --fail --retry 45 --retry-connrefused --retry-delay 1 --max-time 8 --silent --show-error http://127.0.0.1:3000/ > /dev/null
+          test -s app/assets/javascripts/bundle.js
+          if grep -Fq STALE_BUNDLE_SENTINEL app/assets/javascripts/bundle.js; then
+            echo "bin/dev did not rebuild the stale bundle"
+            exit 1
+          fi
           curl --fail --silent --show-error http://127.0.0.1:3000/api/videos?search=sample | grep -q 'ViewTube sample clip'
       - name: Production build, start, and missing-file restart
         env:
