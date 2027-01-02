@@ -19,7 +19,8 @@ class ApplicationController < ActionController::Base
     return @current_user if defined?(@current_user)
 
     @current_user = if session[:session_token].present?
-      User.find_by(session_token: session[:session_token])
+      user = User.find_by(session_token: session[:session_token])
+      user if !DemoPolicy.restricted? || DemoPolicy.tester?(user)
     end
   end
 

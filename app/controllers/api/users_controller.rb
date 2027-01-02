@@ -8,6 +8,10 @@ class Api::UsersController < ApplicationController
   end
 
   def create
+    if DemoPolicy.restricted?
+      return render json: ['Public registration is disabled in this demo.'], status: :forbidden
+    end
+
     @user = User.new(user_params)
     if @user.save
       login!(@user)

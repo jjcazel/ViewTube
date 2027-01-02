@@ -90,11 +90,12 @@ The browser smoke test executes the production React bundle against synthetic AP
 
 ## Live Demo
 
-The historical Heroku deployment is no longer the live app. For a low-maintenance
-public preview with only synthetic media and no visitor writes, see the
-[optional free-tier deployment guide](docs/deploy-demo.md). Do not deploy before
-the security and verification steps in that guide are complete. The original
-interactive features are available in the local app.
+The original Heroku deployment has been retired. The maintained
+[ViewTube demo](https://viewtube-demo.onrender.com) runs on free hosting
+and may take about a minute to wake up. Public browsing/playback is available;
+interactive testing requires credentials from the project owner when enabled.
+See the [free-tier deployment guide](docs/deploy-demo.md).
+The original interactive features remain available in the local app.
 
 ## Architecture
 Dive deeper into the architecture and original features through the wiki:
@@ -109,7 +110,7 @@ Dive deeper into the architecture and original features through the wiki:
 Implemented robust user creation and authentication, leveraging Bcrypt for secure password handling and session management.
 
 ### Video Playback & Storage
-Developed a video playback feature that originally used AWS S3 for hosting, enabling users to upload, store, and view content. The maintained local app uses Active Storage on disk; the optional public preview restores only its bundled demo clip.
+Developed a video playback feature that originally used AWS S3 for hosting, enabling users to upload, store, and view content. The maintained local app uses Active Storage on disk; the public preview uses a bundled sample and supports restricted tester uploads using private S3-compatible object storage.
 
 ### Interactive User Interface
 Crafted a highly interactive UI, closely mirroring Google's sign-in and account creation forms, to provide a familiar and intuitive user experience.

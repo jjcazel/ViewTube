@@ -4,6 +4,7 @@ import RightSidebarContainer from "../video_show/right_sidebar_container";
 import GreetingContainer from "../greeting/greeting_container";
 import CommentFormContainer from "./comment_form_container";
 import CommentIndexContainer from "./video_comment_container";
+import { deleteVideo } from "../../util/video_api_util";
 
 class VideoShow extends React.Component {
   constructor(props) {
@@ -69,6 +70,19 @@ class VideoShow extends React.Component {
       if (requestId === this.requestId) this.setState({ reactionError: "Could not save your reaction. Please try again." });
     }
   }
+
+  removeVideo = async () => {
+    const { video, currentUser } = this.props;
+    if (!currentUser || currentUser.id !== video.creatorId || this.state.deleting ||
+        !window.confirm("Delete this video from the public demo?")) return;
+    this.setState({ deleting: true, deleteError: "" });
+    try {
+      await deleteVideo(video.id);
+      this.props.history.replace("/");
+    } catch (_) {
+      this.setState({ deleting: false, deleteError: "Could not delete the video. Please try again." });
+    }
+  };
 
   like() { this.reactToVideo(false); }
   dislike() { this.reactToVideo(true); }
@@ -160,6 +174,9 @@ class VideoShow extends React.Component {
                   </div>
                 </div>
                 <div className="description">{video.description}</div>
+                {window.viewtubeRestrictedDemo && this.props.currentUser?.id === video.creatorId &&
+                  <button className="secondary-button" type="button" disabled={this.state.deleting} onClick={this.removeVideo}>Delete my upload</button>}
+                {this.state.deleteError && <p className="form-error" role="alert">{this.state.deleteError}</p>}
               </section>
 
               {/* Comments section  */}

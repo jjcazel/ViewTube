@@ -1,5 +1,6 @@
 <script type="text/javascript">
   window.viewtubeReadOnlyDemo = <%= ENV['VIEWTUBE_READ_ONLY_DEMO'] == '1' ? 'true' : 'false' %>;
+  window.viewtubeRestrictedDemo = <%= DemoPolicy.restricted? ? 'true' : 'false' %>;
 </script>
 <% if logged_in? %>
   <script id="bootstrap-current-user" type="text/javascript">

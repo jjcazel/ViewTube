@@ -36,9 +36,15 @@ Rails.application.configure do
   # config.action_dispatch.x_sendfile_header = 'X-Sendfile' # for Apache
   # config.action_dispatch.x_sendfile_header = 'X-Accel-Redirect' # for NGINX
 
-  # Demo media is restored from curated fixtures on startup. Full deployments
-  # must configure their own durable S3 service.
-  config.active_storage.service = ENV['VIEWTUBE_READ_ONLY_DEMO'] == '1' ? :local : :amazon_prod
+  # Read-only demo restores its fixture to disk; tester uploads use the
+  # dedicated Neon bucket. Normal production retains the existing S3 option.
+  config.active_storage.service = if ENV['VIEWTUBE_READ_ONLY_DEMO'] == '1'
+    :local
+  elsif ENV['VIEWTUBE_RESTRICTED_DEMO'] == '1'
+    :neon_demo
+  else
+    :amazon_prod
+  end
 
   # Mount Action Cable outside main process or domain
   # config.action_cable.mount_path = nil

@@ -6,7 +6,18 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
-<% if Rails.env.production? && ENV['VIEWTUBE_READ_ONLY_DEMO'] != '1' %>
+<% if Rails.env.production? && ENV['VIEWTUBE_RESTRICTED_DEMO'] == '1' %>
+neon_demo:
+  service: S3
+  endpoint: <%= ENV.fetch("VIEWTUBE_STORAGE_ENDPOINT").to_json %>
+  bucket: <%= ENV.fetch("VIEWTUBE_STORAGE_BUCKET").to_json %>
+  region: <%= ENV.fetch("VIEWTUBE_STORAGE_REGION").to_json %>
+  access_key_id: <%= ENV.fetch("VIEWTUBE_STORAGE_ACCESS_KEY_ID").to_json %>
+  secret_access_key: <%= ENV.fetch("VIEWTUBE_STORAGE_SECRET_ACCESS_KEY").to_json %>
+  force_path_style: true
+  request_checksum_calculation: when_required
+  response_checksum_validation: when_required
+<% elsif Rails.env.production? && ENV['VIEWTUBE_READ_ONLY_DEMO'] != '1' %>
 amazon_prod:
   service: S3
   region: <%= ENV.fetch("AWS_REGION") %>

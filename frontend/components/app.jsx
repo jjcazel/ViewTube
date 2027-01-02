@@ -35,7 +35,7 @@ function AppRoutes() {
       <Routes location={background}>
         <Route path="/" element={<><GreetingContainer /><VideoIndexContainer /></>} />
         <Route path="/search" element={<><GreetingContainer /><VideoSearchIndexContainer /></>} />
-        <Route path="/signup" element={window.viewtubeReadOnlyDemo ? <Navigate to="/" replace /> : <AccountPage><AuthRoute component={SignupForm} /></AccountPage>} />
+        <Route path="/signup" element={(window.viewtubeReadOnlyDemo || window.viewtubeRestrictedDemo) ? <Navigate to="/" replace /> : <AccountPage><AuthRoute component={SignupForm} /></AccountPage>} />
         <Route path="/videos/:videoId" element={<VideoShow />} />
         <Route path="/signin" element={window.viewtubeReadOnlyDemo ? <Navigate to="/" replace /> : <AccountPage><AuthRoute component={EmailForm} /></AccountPage>} />
         <Route path="/login" element={window.viewtubeReadOnlyDemo ? <Navigate to="/" replace /> : <AccountPage><AuthRoute component={PasswordForm} /></AccountPage>} />
