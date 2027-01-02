@@ -102,6 +102,41 @@ jobs:
           grep -q 'Refusing to seed a non-demo database' /tmp/viewtube-refused-seed.log
           bundle exec bin/rails runner 'abort "Existing records changed" unless User.count == 2 && Video.count == 1 && ActiveStorage::Blob.count == 1'
 
+      - name: Restricted production demo with disposable S3 fixture
+        env:
+          VIEWTUBE_RESTRICTED_DEMO: "1"
+          VIEWTUBE_ASSUME_SSL: "1"
+          VIEWTUBE_STORAGE_ENDPOINT: http://127.0.0.1:19000
+          VIEWTUBE_STORAGE_BUCKET: demo-ci
+          VIEWTUBE_STORAGE_REGION: us-east-2
+          DATABASE_URL: postgresql://viewtube:${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}@127.0.0.1:5432/viewtube_restricted_ci
+          PORT: 10000
+          RAILS_MAX_THREADS: 2
+        run: |
+          export RAILS_ENV=production
+          export SECRET_KEY_BASE="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')"
+          export VIEWTUBE_DEMO_TESTER_PASSWORD="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(24)')"
+          export VIEWTUBE_STORAGE_ACCESS_KEY_ID="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(12)')"
+          export VIEWTUBE_STORAGE_SECRET_ACCESS_KEY="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(24)')"
+          node test/deployment/s3-fixture.cjs >/tmp/viewtube-s3.log 2>&1 &
+          s3=$!
+          start_demo() {
+            bin/render-start >> /tmp/viewtube-restricted.log 2>&1 &
+            server=$!
+            curl --fail --retry 60 --retry-connrefused --retry-delay 1 --max-time 8 --silent --show-error http://127.0.0.1:10000/ > /dev/null
+          }
+          stop_demo() {
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+          }
+          trap 'stop_demo; kill "$s3" 2>/dev/null || true; cat /tmp/viewtube-restricted.log /tmp/viewtube-s3.log' EXIT
+          start_demo
+          node test/deployment/restricted-demo.cjs
+          stop_demo
+          start_demo
+          node test/deployment/restricted-demo.cjs --after-restart
+          stop_demo
+
       - name: Display smoke logs on failure
         if: failure()
         run: |
